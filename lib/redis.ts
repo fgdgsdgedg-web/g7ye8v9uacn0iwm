@@ -56,8 +56,11 @@ export async function redis(cmd: string, ...args: (string | number)[]): Promise<
         }
         return await c.set(key, val);
       }
-      case 'del':
-        return await c.del(...args.map(String));
+      case 'del': {
+        const keys = args.map(String);
+        if (keys.length === 0) return 0;
+        return await c.del(keys[0], ...keys.slice(1));
+      }
       case 'expire':
         return await c.expire(String(args[0]), Number(args[1]));
       case 'ttl':
@@ -73,18 +76,30 @@ export async function redis(cmd: string, ...args: (string | number)[]): Promise<
         return null;
       case 'hgetall':
         return await c.hgetall(String(args[0]));
-      case 'hdel':
-        return await c.hdel(String(args[0]), ...args.slice(1).map(String));
-      case 'lpush':
-        return await c.lpush(String(args[0]), ...args.slice(1).map(String));
+      case 'hdel': {
+        const fields = args.slice(1).map(String);
+        if (fields.length === 0) return 0;
+        return await c.hdel(String(args[0]), fields[0], ...fields.slice(1));
+      }
+      case 'lpush': {
+        const vals = args.slice(1).map(String);
+        if (vals.length === 0) return 0;
+        return await c.lpush(String(args[0]), vals[0], ...vals.slice(1));
+      }
       case 'lrange':
         return await c.lrange(String(args[0]), Number(args[1]), Number(args[2]));
       case 'ltrim':
         return await c.ltrim(String(args[0]), Number(args[1]), Number(args[2]));
-      case 'sadd':
-        return await c.sadd(String(args[0]), ...args.slice(1).map(String));
-      case 'srem':
-        return await c.srem(String(args[0]), ...args.slice(1).map(String));
+      case 'sadd': {
+        const members = args.slice(1).map(String);
+        if (members.length === 0) return 0;
+        return await c.sadd(String(args[0]), members[0], ...members.slice(1));
+      }
+      case 'srem': {
+        const members = args.slice(1).map(String);
+        if (members.length === 0) return 0;
+        return await c.srem(String(args[0]), members[0], ...members.slice(1));
+      }
       case 'smembers':
         return await c.smembers(String(args[0]));
       case 'sismember':
