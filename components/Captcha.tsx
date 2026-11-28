@@ -1,94 +1,63 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Props = { onVerify: (token: string) => void };
-type Shape = 'circle' | 'square' | 'diamond' | 'ring';
-
-const SHAPES: Shape[] = ['circle', 'square', 'diamond', 'ring'];
-
-function ShapeIcon({ shape, active }: { shape: Shape; active?: boolean }) {
-  const base = 'transition-all duration-200 ' + (active ? 'scale-110' : '');
-  if (shape === 'circle') {
-    return <span className={'block h-8 w-8 rounded-full border-2 border-purple-300/80 bg-purple-500/30 shadow-[0_0_16px_rgba(168,85,247,0.35)] ' + base} />;
-  }
-  if (shape === 'square') {
-    return <span className={'block h-8 w-8 rounded-md border-2 border-violet-200/70 bg-violet-400/20 ' + base} />;
-  }
-  if (shape === 'diamond') {
-    return <span className={'block h-8 w-8 rotate-45 rounded-sm border-2 border-fuchsia-300/70 bg-fuchsia-500/25 ' + base} />;
-  }
-  return <span className={'block h-8 w-8 rounded-full border-[3px] border-purple-400/90 bg-transparent shadow-[inset_0_0_12px_rgba(168,85,247,0.4)] ' + base} />;
-}
-
-const LABELS: Record<Shape, string> = {
-  circle: 'круг',
-  square: 'квадрат',
-  diamond: 'ромб',
-  ring: 'кольцо'
-};
 
 export function Captcha({ onVerify }: Props) {
-  const [target, setTarget] = useState<Shape>('circle');
-  const [tiles, setTiles] = useState<Shape[]>(SHAPES);
+  const [val, setVal] = useState(0);
   const [ok, setOk] = useState(false);
-  const [wrong, setWrong] = useState(false);
+  const [hp, setHp] = useState('');
+  const started = useRef(Date.now());
+  const dragging = useRef(false);
 
-  function next() {
-    const t = SHAPES[Math.floor(Math.random() * SHAPES.length)];
-    setTarget(t);
-    setTiles([...SHAPES].sort(() => Math.random() - 0.5));
-    setOk(false);
-    setWrong(false);
-  }
+  useEffect(() => {
+    started.current = Date.now();
+  }, []);
 
-  useEffect(() => { next(); }, []);
-
-  const glow = useMemo(
-    () => ({ boxShadow: '0 0 0 1px rgba(168,85,247,0.25), 0 8px 32px rgba(0,0,0,0.35)' }),
-    []
-  );
-
-  function pick(s: Shape) {
+  function finish(v: number) {
     if (ok) return;
-    if (s === target) {
-      setOk(true);
-      onVerify('geo-' + s + '-' + Date.now().toString(36));
-    } else {
-      setWrong(true);
-      setTimeout(() => next(), 450);
-    }
+    if (hp.trim().length > 0) return;
+    if (Date.now() - started.current < 900) return;
+    if (v < 95) return;
+    setOk(true);
+    onVerify('h-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36));
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-purple-950/40 p-4 backdrop-blur-md" style={glow}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-muted">Проверка</p>
-        {ok && <span className="text-[11px] text-purple-300">OK</span>}
-      </div>
+    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#1a0b2e]/90 to-black/50 p-4">
+      <label className="absolute -left-[9999px] top-0 opacity-0" aria-hidden="true">
+        website
+        <input tabIndex={-1} autoComplete="off" value={hp} onChange={e => setHp(e.target.value)} name="company_url" />
+      </label>
+      <p className="mb-3 text-center text-[11px] uppercase tracking-[0.16em] text-purple-300/80">
+        {ok ? 'доступ открыт' : 'проведи ползунок'}
+      </p>
       {!ok ? (
-        <>
-          <p className="mb-3 text-center text-sm text-purple-100/90">
-            Выбери <span className="font-medium text-white">{LABELS[target]}</span>
-          </p>
-          <div className={'grid grid-cols-4 gap-2 ' + (wrong ? 'opacity-60' : '')}>
-            {tiles.map((s, i) => (
-              <button
-                key={s + i}
-                type="button"
-                onClick={() => pick(s)}
-                className="flex h-14 items-center justify-center rounded-xl border border-white/10 bg-black/30 transition hover:border-purple-400/50 hover:bg-purple-500/15 hover:shadow-[0_0_24px_rgba(168,85,247,0.2)] active:scale-95"
-              >
-                <ShapeIcon shape={s} />
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <div className="flex flex-col items-center gap-2 py-2">
-          <ShapeIcon shape={target} active />
-          <p className="text-xs text-purple-200/80">Проверка пройдена</p>
+        <div className="relative h-12 rounded-full border border-purple-500/20 bg-black/40 p-1">
+          <div
+            className="absolute inset-y-1 left-1 rounded-full bg-gradient-to-r from-purple-600/40 to-fuchsia-500/30 transition-all"
+            style={{ width: `calc(${val}% - 4px)` }}
+          />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={val}
+            onMouseDown={() => { dragging.current = true; }}
+            onTouchStart={() => { dragging.current = true; }}
+            onChange={e => {
+              const v = Number(e.target.value);
+              setVal(v);
+              if (v >= 95 && dragging.current) finish(v);
+            }}
+            onMouseUp={() => finish(val)}
+            onTouchEnd={() => finish(val)}
+            className="relative z-10 h-full w-full cursor-grab appearance-none bg-transparent accent-purple-400 active:cursor-grabbing"
+          />
         </div>
+      ) : (
+        <div className="flex h-12 items-center justify-center rounded-full border border-purple-400/30 bg-purple-500/10 text-xs text-purple-200">ok</div>
       )}
     </div>
   );
