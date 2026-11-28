@@ -118,7 +118,6 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
   u.balance = Math.max(0, +(u.balance + delta).toFixed(2));
   u.lastSeen = Date.now();
   await saveUser(u);
-
   if (delta > 0 && u.referredBy && actor === 'owner') {
     const ref = await getUser(u.referredBy);
     if (ref) {
@@ -129,7 +128,6 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
       await addLog({ actor: 'system', action: 'ref_bonus', meta: { to: ref.tgId, from: tgId, bonus } });
     }
   }
-
   await addLog({ actor, action: delta >= 0 ? 'balance_add' : 'balance_sub', meta: { tgId, delta, newBalance: u.balance } });
   return u;
 }
@@ -220,17 +218,20 @@ export async function saveSettings(s: SiteSettings): Promise<void> {
   await redis('set', 'settings', JSON.stringify(s));
 }
 
-export async function setLoginChallenge(tgId: string, code: string) {
-  await redis('set', `login:${tgId}`, code);
-  await redis('expire', `login:${tgId}`, 300);
+export async function setLoginChallenge(tgId: string, code: string): Promise<boolean> {
+  const key = 'login_' + tgId;
+  const r = await redis('set', key, code, 'EX', 300);
+  return r === 'OK' || r === true || r === 'ok';
 }
 
 export async function getLoginChallenge(tgId: string): Promise<string | null> {
-  return redis('get', `login:${tgId}`);
+  const v = await redis('get', 'login_' + tgId);
+  if (v === null || v === undefined) return null;
+  return String(v);
 }
 
 export async function clearLoginChallenge(tgId: string) {
-  await redis('del', `login:${tgId}`);
+  await redis('del', 'login_' + tgId);
 }
 
 export async function getPromos(): Promise<Record<string, any>> {
