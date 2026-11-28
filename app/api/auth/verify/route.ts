@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getLoginChallenge, clearLoginChallenge, getUser, saveUser, addLog, hasRedis, getUserByRef } from '@/lib/store';
 import { createSession, createAdminSession, adminTgId } from '@/lib/auth';
+import { fetchTgProfile } from '@/lib/telegram';
 import { isPasswordAllowed, hashPassword, verifyPassword } from '@/lib/password';
 import { rateLimit } from '@/lib/ratelimit';
 
@@ -24,29 +25,26 @@ export async function POST(req: NextRequest) {
     const refCode = String(body.ref || body.refCode || '').trim();
 
     if (!tgId || !code) {
-      return NextResponse.json({ error: 'invalid', message: 'Введи ID и код' }, { status: 400 });
+      return NextResponse.json({ error: 'invalid', message: 'Введи ID и ключ' }, { status: 400 });
     }
 
     const expected = await getLoginChallenge(tgId);
     const codeNorm = String(code).trim();
     const expNorm = expected == null ? '' : String(expected).trim();
     if (!expNorm || expNorm !== codeNorm) {
-      return NextResponse.json({ error: 'bad_code', message: 'Неверный или устаревший код' }, { status: 400 });
+      return NextResponse.json({ error: 'bad_code', message: 'Неверный или устаревший ключ' }, { status: 400 });
     }
 
     let user = await getUser(tgId);
     if (user?.banned) {
-      return NextResponse.json({
-        error: 'banned',
-        message: user.banReason || 'Аккаунт заблокирован'
-      }, { status: 403 });
+      return NextResponse.json({ error: 'banned', message: user.banReason || 'Аккаунт заблокирован' }, { status: 403 });
     }
 
     if (mode === 'login') {
-      if (!user || !(user as any).secretHash) {
+      if (!user || !user.secretHash) {
         return NextResponse.json({ error: 'not_registered', message: 'Аккаунта нет', redirect: 'register' }, { status: 404 });
       }
-      const ok = await verifyPassword(password, (user as any).secretHash);
+      const ok = await verifyPassword(password, user.secretHash);
       if (!ok) {
         return NextResponse.json({ error: 'bad_password', message: 'Неверный пароль' }, { status: 401 });
       }
@@ -77,11 +75,23 @@ export async function POST(req: NextRequest) {
           }
         }
       }
-      (user as any).secretHash = hash;
-      (user as any).needsPassword = false;
+      user.secretHash = hash;
+      user.needsPassword = false;
       user.lastSeen = Date.now();
       await saveUser(user);
     }
+
+    try {
+      const prof = await fetchTgProfile(tgId);
+      if (prof.avatar) user!.avatar = prof.avatar;
+      if (prof.username && (!user!.nick || user!.nick.startsWith('user_'))) {
+        user!.nick = prof.username;
+      }
+      if (prof.first_name && (!user!.nick || user!.nick.startsWith('user_'))) {
+        user!.nick = prof.first_name;
+      }
+      await saveUser(user!);
+    } catch {}
 
     await clearLoginChallenge(tgId);
 
