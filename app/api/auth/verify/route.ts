@@ -28,7 +28,9 @@ export async function POST(req: NextRequest) {
     }
 
     const expected = await getLoginChallenge(tgId);
-    if (!expected || expected !== code) {
+    const codeNorm = String(code).trim();
+    const expNorm = expected == null ? '' : String(expected).trim();
+    if (!expNorm || expNorm !== codeNorm) {
       return NextResponse.json({ error: 'bad_code', message: 'Неверный или устаревший код' }, { status: 400 });
     }
 

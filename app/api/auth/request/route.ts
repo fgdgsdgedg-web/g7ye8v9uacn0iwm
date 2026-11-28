@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { setLoginChallenge, addLog, getUser, hasRedis } from '@/lib/store';
 import { sendTelegram, botToken } from '@/lib/telegram';
-import { generateId } from '@/lib/utils';
 import { parseDevice, makeDigitalKey } from '@/lib/fingerprint';
 import { rateLimit } from '@/lib/ratelimit';
 
@@ -9,10 +8,11 @@ export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
-    if (!hasRedis()) {
-      return NextResponse.json({ error: 'service', message: 'Сервис временно недоступен. Попробуй позже.' }, { status: 503 });
+    const ip0 = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'x';
+    if (!rateLimit('auth:req:' + ip0, 10, 60_000)) {
+      return NextResponse.json({ error: 'rate', message: 'Слишком много запросов' }, { status: 429 });
     }
-    if (!botToken()) {
+    if (!hasRedis() || !botToken()) {
       return NextResponse.json({ error: 'service', message: 'Сервис временно недоступен. Попробуй позже.' }, { status: 503 });
     }
 
@@ -38,9 +38,11 @@ export async function POST(req: NextRequest) {
     const info = parseDevice(ua, ip, { country, city, lang: req.headers.get('accept-language') || '' });
     const digitalKey = makeDigitalKey(info);
 
-    // 6-digit code easier to type
     const code = String(Math.floor(100000 + Math.random() * 900000));
-    await setLoginChallenge(tgId, code);
+    const saved = await setLoginChallenge(tgId, code);
+    if (!saved) {
+      return NextResponse.json({ error: 'service', message: 'Не удалось сохранить код. Проверь Redis env.' }, { status: 503 });
+    }
 
     const modeLabel = mode === 'register' ? 'Регистрация' : 'Вход';
     const text =
