@@ -71,16 +71,27 @@ const DEFAULT_SETTINGS: SiteSettings = {
   ad: { enabled: false, title: '', description: '', image: '', durationSec: 30, buttons: [] }
 };
 
+function parseVal(v: any): any | null {
+  if (v == null) return null;
+  if (typeof v === 'object') return v;
+  if (typeof v === 'string') {
+    try { return JSON.parse(v); } catch { return null; }
+  }
+  return null;
+}
+
 function parseHash(all: any): any[] {
   if (!all) return [];
   const out: any[] = [];
   if (Array.isArray(all)) {
     for (let i = 0; i < all.length; i += 2) {
-      try { out.push(JSON.parse(all[i + 1])); } catch {}
+      const parsed = parseVal(all[i + 1]);
+      if (parsed) out.push(parsed);
     }
   } else if (typeof all === 'object') {
     for (const v of Object.values(all)) {
-      try { out.push(JSON.parse(v as string)); } catch {}
+      const parsed = parseVal(v);
+      if (parsed) out.push(parsed);
     }
   }
   return out;
@@ -89,7 +100,8 @@ function parseHash(all: any): any[] {
 export async function getUser(tgId: string): Promise<User | null> {
   const raw = await redis('hget', 'users', tgId);
   if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
+  if (typeof raw === 'object') return raw as User;
+  try { return JSON.parse(String(raw)); } catch { return null; }
 }
 
 export async function saveUser(user: User): Promise<void> {
@@ -118,8 +130,6 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
   u.balance = Math.max(0, +(u.balance + delta).toFixed(2));
   u.lastSeen = Date.now();
   await saveUser(u);
-
-  // referral: 10% of positive top-ups to referrer
   if (delta > 0 && u.referredBy && actor === 'owner') {
     const ref = await getUser(u.referredBy);
     if (ref) {
@@ -130,7 +140,6 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
       await addLog({ actor: 'system', action: 'ref_bonus', meta: { to: ref.tgId, from: tgId, bonus } });
     }
   }
-
   await addLog({ actor, action: delta >= 0 ? 'balance_add' : 'balance_sub', meta: { tgId, delta, newBalance: u.balance } });
   return u;
 }
@@ -146,7 +155,7 @@ export async function setDeposit(tgId: string, amount: number, actor: string): P
 
 export async function upsertVisitor(key: string, info: Partial<DeviceInfo> & { lastPath?: string }) {
   const raw = await redis('hget', 'visitors', key);
-  let v: any = raw ? JSON.parse(raw) : { digitalKey: key, firstSeen: Date.now() };
+  let v: any = raw ? (typeof raw === 'object' ? raw : JSON.parse(String(raw))) : { digitalKey: key, firstSeen: Date.now() };
   v = { ...v, ...info, lastSeen: Date.now() };
   await redis('hset', 'visitors', key, JSON.stringify(v));
   return v;
@@ -163,7 +172,8 @@ export async function listProducts(): Promise<Product[]> {
 export async function getProduct(id: string): Promise<Product | null> {
   const raw = await redis('hget', 'products', id);
   if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
+  if (typeof raw === 'object') return raw as Product;
+  try { return JSON.parse(String(raw)); } catch { return null; }
 }
 
 export async function saveProduct(p: Product): Promise<void> {
@@ -191,8 +201,9 @@ export async function recordPurchase(tgId: string, productId: string, price: num
 export async function listOrders(tgId: string, limit = 50): Promise<any[]> {
   const rows = await redis('lrange', `orders:${tgId}`, 0, limit - 1);
   if (!Array.isArray(rows)) return [];
-  return rows.map((r: string) => {
-    try { return JSON.parse(r); } catch { return null; }
+  return rows.map((r: any) => {
+    if (typeof r === 'object') return r;
+    try { return JSON.parse(String(r)); } catch { return null; }
   }).filter(Boolean);
 }
 
@@ -206,15 +217,17 @@ export async function addLog(entry: Omit<LogEntry, 'id' | 'at'>) {
 export async function getLogs(limit = 200): Promise<LogEntry[]> {
   const rows = await redis('lrange', 'logs', 0, limit - 1);
   if (!Array.isArray(rows)) return [];
-  return rows.map((r: string) => {
-    try { return JSON.parse(r); } catch { return null; }
+  return rows.map((r: any) => {
+    if (typeof r === 'object') return r;
+    try { return JSON.parse(String(r)); } catch { return null; }
   }).filter(Boolean) as LogEntry[];
 }
 
 export async function getSettings(): Promise<SiteSettings> {
   const raw = await redis('get', 'settings');
   if (!raw) return { ...DEFAULT_SETTINGS };
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }; } catch { return { ...DEFAULT_SETTINGS }; }
+  if (typeof raw === 'object') return { ...DEFAULT_SETTINGS, ...(raw as any) };
+  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(String(raw)) }; } catch { return { ...DEFAULT_SETTINGS }; }
 }
 
 export async function saveSettings(s: SiteSettings): Promise<void> {
@@ -232,13 +245,11 @@ export async function setLoginChallenge(tgId: string, code: string): Promise<boo
   const key = 'login_' + tgId;
   const r = await redis('set', key, code, 'EX', '300');
   if (r === 'OK' || r === true || String(r).toUpperCase() === 'OK') return true;
-  // fallback: set without EX then expire
   const r2 = await redis('set', key, code);
   if (r2 === 'OK' || r2 === true || String(r2).toUpperCase() === 'OK') {
     await redis('expire', key, '300');
     return true;
   }
-  // last resort: verify by read-back
   await redis('set', key, code);
   const check = await redis('get', key);
   return check != null && String(check) === code;
@@ -257,7 +268,8 @@ export async function clearLoginChallenge(tgId: string) {
 export async function getPromos(): Promise<Record<string, any>> {
   const raw = await redis('get', 'promos');
   if (!raw) return {};
-  try { return JSON.parse(raw); } catch { return {}; }
+  if (typeof raw === 'object') return raw as any;
+  try { return JSON.parse(String(raw)); } catch { return {}; }
 }
 
 export async function savePromos(promos: Record<string, any>) {
@@ -279,7 +291,8 @@ export async function applyPromo(code: string): Promise<{ ok: boolean; percent?:
 export async function getPartners(): Promise<any[]> {
   const raw = await redis('get', 'partners');
   if (!raw) return [];
-  try { return JSON.parse(raw); } catch { return []; }
+  if (typeof raw === 'object' && Array.isArray(raw)) return raw;
+  try { return JSON.parse(String(raw)); } catch { return []; }
 }
 
 export async function savePartners(list: any[]) {
