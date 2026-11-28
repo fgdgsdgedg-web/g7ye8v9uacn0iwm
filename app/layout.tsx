@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Tracker } from '@/components/Tracker';
+import { ThemeProvider } from '@/components/ThemeProvider';
+import { BanGuard } from '@/components/BanGuard';
 
 export const metadata: Metadata = {
   title: 'Furry Market',
@@ -13,6 +15,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ru">
       <body className="antialiased">
         <Tracker />
+        <ThemeProvider />
+        <BanGuard />
         {children}
       </body>
     </html>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { updateBalance, setDeposit, getUser, addLog } from '@/lib/store';
+import { updateBalance, setDeposit, getUser, getSettings } from '@/lib/store';
 import { sendTelegram } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
@@ -21,13 +21,13 @@ export async function POST(req: NextRequest) {
       user = await updateBalance(tgId, delta, 'owner');
       if (user) {
         const sign = delta > 0 ? '+' : '';
-        await sendTelegram(
-          tgId,
-          '💎 <b>Баланс обновлён</b>\n\n' +
-            'ROOT / Owner изменил баланс: <b>' + sign + delta.toFixed(2) + ' USD</b>\n' +
-            'Текущий баланс: <b>$' + user.balance.toFixed(2) + '</b>\n' +
-            (note ? '\n💬 ' + note : '')
-        );
+        const s = await getSettings();
+        const tpl = s.messages?.balanceUpdate || '💎 Баланс: {delta} → ${balance}';
+        const msg = tpl
+          .replace('{delta}', sign + delta.toFixed(2))
+          .replace('{balance}', user.balance.toFixed(2))
+          .replace('{note}', note ? '💬 ' + note : '');
+        await sendTelegram(tgId, msg);
       }
     }
     if (deposit !== undefined && Number.isFinite(deposit)) {
