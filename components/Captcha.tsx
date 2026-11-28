@@ -1,63 +1,93 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type Props = { onVerify: (token: string) => void };
+type Shape = 'circle' | 'square' | 'diamond' | 'ring';
 
-const TILES = [
-  { id: 'fox', emoji: '🦊', label: 'лис' },
-  { id: 'wolf', emoji: '🐺', label: 'волк' },
-  { id: 'cat', emoji: '🐱', label: 'кот' },
-  { id: 'dog', emoji: '🐶', label: 'пёс' },
-  { id: 'bunny', emoji: '🐰', label: 'крол' },
-  { id: 'bear', emoji: '🐻', label: 'медв' }
-];
+const SHAPES: Shape[] = ['circle', 'square', 'diamond', 'ring'];
+
+function ShapeIcon({ shape, active }: { shape: Shape; active?: boolean }) {
+  const base = 'transition-all duration-200 ' + (active ? 'scale-110' : '');
+  if (shape === 'circle') {
+    return <span className={'block h-8 w-8 rounded-full border-2 border-purple-300/80 bg-purple-500/30 shadow-[0_0_16px_rgba(168,85,247,0.35)] ' + base} />;
+  }
+  if (shape === 'square') {
+    return <span className={'block h-8 w-8 rounded-md border-2 border-violet-200/70 bg-violet-400/20 ' + base} />;
+  }
+  if (shape === 'diamond') {
+    return <span className={'block h-8 w-8 rotate-45 rounded-sm border-2 border-fuchsia-300/70 bg-fuchsia-500/25 ' + base} />;
+  }
+  return <span className={'block h-8 w-8 rounded-full border-[3px] border-purple-400/90 bg-transparent shadow-[inset_0_0_12px_rgba(168,85,247,0.4)] ' + base} />;
+}
+
+const LABELS: Record<Shape, string> = {
+  circle: 'круг',
+  square: 'квадрат',
+  diamond: 'ромб',
+  ring: 'кольцо'
+};
 
 export function Captcha({ onVerify }: Props) {
-  const [target, setTarget] = useState(TILES[0]);
-  const [order, setOrder] = useState(TILES);
+  const [target, setTarget] = useState<Shape>('circle');
+  const [tiles, setTiles] = useState<Shape[]>(SHAPES);
   const [ok, setOk] = useState(false);
-  const [shake, setShake] = useState(false);
+  const [wrong, setWrong] = useState(false);
 
-  function reshuffle() {
-    const t = TILES[Math.floor(Math.random() * TILES.length)];
+  function next() {
+    const t = SHAPES[Math.floor(Math.random() * SHAPES.length)];
     setTarget(t);
-    setOrder([...TILES].sort(() => Math.random() - 0.5));
+    setTiles([...SHAPES].sort(() => Math.random() - 0.5));
     setOk(false);
+    setWrong(false);
   }
 
-  useEffect(() => { reshuffle(); }, []);
+  useEffect(() => { next(); }, []);
 
-  function pick(id: string) {
+  const glow = useMemo(
+    () => ({ boxShadow: '0 0 0 1px rgba(168,85,247,0.25), 0 8px 32px rgba(0,0,0,0.35)' }),
+    []
+  );
+
+  function pick(s: Shape) {
     if (ok) return;
-    if (id === target.id) {
+    if (s === target) {
       setOk(true);
-      onVerify('furry-' + id + '-' + Date.now());
+      onVerify('geo-' + s + '-' + Date.now().toString(36));
     } else {
-      setShake(true);
-      setTimeout(() => { setShake(false); reshuffle(); }, 400);
+      setWrong(true);
+      setTimeout(() => next(), 450);
     }
   }
 
   return (
-    <div className={'rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500/10 to-black/40 p-4 ' + (shake ? 'animate-pulse' : '')}>
-      <p className="mb-3 text-center text-xs text-purple-200/90">
-        {ok ? 'Проверка пройдена' : <>Нажми на: <span className="font-semibold text-purple-100">{target.label}</span> {target.emoji}</>}
-      </p>
-      {ok ? (
-        <div className="flex justify-center text-2xl">✓</div>
+    <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-purple-950/40 p-4 backdrop-blur-md" style={glow}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="text-[11px] uppercase tracking-[0.14em] text-muted">Проверка</p>
+        {ok && <span className="text-[11px] text-purple-300">OK</span>}
+      </div>
+      {!ok ? (
+        <>
+          <p className="mb-3 text-center text-sm text-purple-100/90">
+            Выбери <span className="font-medium text-white">{LABELS[target]}</span>
+          </p>
+          <div className={'grid grid-cols-4 gap-2 ' + (wrong ? 'opacity-60' : '')}>
+            {tiles.map((s, i) => (
+              <button
+                key={s + i}
+                type="button"
+                onClick={() => pick(s)}
+                className="flex h-14 items-center justify-center rounded-xl border border-white/10 bg-black/30 transition hover:border-purple-400/50 hover:bg-purple-500/15 hover:shadow-[0_0_24px_rgba(168,85,247,0.2)] active:scale-95"
+              >
+                <ShapeIcon shape={s} />
+              </button>
+            ))}
+          </div>
+        </>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
-          {order.map(t => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => pick(t.id)}
-              className="flex h-14 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-2xl transition hover:border-purple-400/40 hover:bg-purple-500/20 hover:shadow-[0_0_20px_rgba(168,85,247,0.25)]"
-            >
-              {t.emoji}
-            </button>
-          ))}
+        <div className="flex flex-col items-center gap-2 py-2">
+          <ShapeIcon shape={target} active />
+          <p className="text-xs text-purple-200/80">Проверка пройдена</p>
         </div>
       )}
     </div>

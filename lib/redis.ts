@@ -1,97 +1,124 @@
-function env() {
+import { Redis } from '@upstash/redis';
+
+let client: Redis | null | undefined;
+
+function buildClient(): Redis | null {
   const url = (
     process.env.UPSTASH_REDIS_REST_URL ||
     process.env.KV_REST_API_URL ||
-    process.env.UPSTASH_REDIS_URL ||
     ''
-  ).trim().replace(/\/$/, '');
+  ).trim();
   const token = (
     process.env.UPSTASH_REDIS_REST_TOKEN ||
     process.env.KV_REST_API_TOKEN ||
-    process.env.UPSTASH_REDIS_TOKEN ||
     ''
   ).trim();
   if (!url || !token) return null;
-  if (url.includes('xxxxx') || token.includes('AXxxxx')) return null;
-  return { url, token };
+  if (url.includes('xxxxx')) return null;
+  try {
+    return new Redis({ url, token });
+  } catch {
+    return null;
+  }
+}
+
+function getClient(): Redis | null {
+  if (client === undefined) client = buildClient();
+  return client;
 }
 
 export function hasRedis(): boolean {
-  return !!env();
+  return !!getClient();
 }
 
 export function redisEnvHint(): { hasUrl: boolean; hasToken: boolean } {
-  const url = !!(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL);
-  const token = !!(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN);
-  return { hasUrl: url, hasToken: token };
-}
-
-async function postCmd(cfg: { url: string; token: string }, parts: string[]): Promise<any> {
-  const r = await fetch(cfg.url, {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + cfg.token,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(parts),
-    cache: 'no-store'
-  });
-  if (!r.ok) {
-    const t = await r.text().catch(() => '');
-    throw new Error('post ' + r.status + ' ' + t.slice(0, 120));
-  }
-  const j = await r.json();
-  if (j.error) throw new Error(String(j.error));
-  return j.result;
-}
-
-async function pathCmd(cfg: { url: string; token: string }, parts: string[]): Promise<any> {
-  const path = parts.map(p => encodeURIComponent(p)).join('/');
-  const r = await fetch(cfg.url + '/' + path, {
-    headers: { Authorization: 'Bearer ' + cfg.token },
-    cache: 'no-store'
-  });
-  if (!r.ok) {
-    const t = await r.text().catch(() => '');
-    throw new Error('path ' + r.status + ' ' + t.slice(0, 120));
-  }
-  const j = await r.json();
-  if (j.error) throw new Error(String(j.error));
-  return j.result;
+  return {
+    hasUrl: !!(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL),
+    hasToken: !!(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN)
+  };
 }
 
 export async function redis(cmd: string, ...args: (string | number)[]): Promise<any> {
-  const cfg = env();
-  if (!cfg) return null;
-  const parts = [String(cmd).toUpperCase(), ...args.map(a => String(a))];
+  const c = getClient();
+  if (!c) return null;
+  const command = String(cmd).toLowerCase();
   try {
-    return await postCmd(cfg, parts);
-  } catch (e1) {
-    try {
-      return await pathCmd(cfg, parts);
-    } catch (e2) {
-      console.error('redis fail', String(e1), String(e2));
-      return null;
+    switch (command) {
+      case 'ping':
+        return await c.ping();
+      case 'get':
+        return await c.get(String(args[0]));
+      case 'set': {
+        const key = String(args[0]);
+        const val = String(args[1]);
+        if (String(args[2]).toUpperCase() === 'EX' && args[3] != null) {
+          return await c.set(key, val, { ex: Number(args[3]) });
+        }
+        return await c.set(key, val);
+      }
+      case 'del':
+        return await c.del(...args.map(String));
+      case 'expire':
+        return await c.expire(String(args[0]), Number(args[1]));
+      case 'ttl':
+        return await c.ttl(String(args[0]));
+      case 'incr':
+        return await c.incr(String(args[0]));
+      case 'hget':
+        return await c.hget(String(args[0]), String(args[1]));
+      case 'hset':
+        if (args.length >= 3) {
+          return await c.hset(String(args[0]), { [String(args[1])]: String(args[2]) });
+        }
+        return null;
+      case 'hgetall':
+        return await c.hgetall(String(args[0]));
+      case 'hdel':
+        return await c.hdel(String(args[0]), ...args.slice(1).map(String));
+      case 'lpush':
+        return await c.lpush(String(args[0]), ...args.slice(1).map(String));
+      case 'lrange':
+        return await c.lrange(String(args[0]), Number(args[1]), Number(args[2]));
+      case 'ltrim':
+        return await c.ltrim(String(args[0]), Number(args[1]), Number(args[2]));
+      case 'sadd':
+        return await c.sadd(String(args[0]), ...args.slice(1).map(String));
+      case 'srem':
+        return await c.srem(String(args[0]), ...args.slice(1).map(String));
+      case 'smembers':
+        return await c.smembers(String(args[0]));
+      case 'sismember':
+        return await c.sismember(String(args[0]), String(args[1]));
+      default:
+        console.error('redis unknown cmd', command);
+        return null;
     }
+  } catch (e) {
+    console.error('redis sdk', command, e);
+    return null;
   }
 }
 
 export async function redisPing(): Promise<{ ok: boolean; reason?: string }> {
   const hint = redisEnvHint();
-  if (!hint.hasUrl || !hint.hasToken) {
-    return { ok: false, reason: 'missing_env' };
-  }
+  if (!hint.hasUrl || !hint.hasToken) return { ok: false, reason: 'missing_env' };
+  const c = getClient();
+  if (!c) return { ok: false, reason: 'no_client' };
   try {
-    const pong = await redis('ping');
-    if (String(pong).toUpperCase() === 'PONG' || pong === true) return { ok: true };
+    const pong = await c.ping();
+    if (String(pong).toUpperCase() === 'PONG') return { ok: true };
     const k = 'probe_' + Date.now();
-    const s = await redis('set', k, '1', 'EX', '10');
-    if (s === 'OK' || String(s).toUpperCase() === 'OK') {
-      await redis('del', k);
+    const s = await c.set(k, '1', { ex: 10 });
+    if (s === 'OK') {
+      await c.del(k);
       return { ok: true };
     }
     return { ok: false, reason: 'cmd_failed' };
-  } catch {
+  } catch (e: any) {
+    const msg = String(e?.message || e || '');
+    console.error('redisPing', msg.slice(0, 200));
+    if (/401|403|unauthorized|auth/i.test(msg)) return { ok: false, reason: 'unauthorized' };
+    if (/ENOTFOUND|network|fetch/i.test(msg)) return { ok: false, reason: 'network' };
     return { ok: false, reason: 'error' };
   }
 }
