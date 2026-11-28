@@ -118,6 +118,8 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
   u.balance = Math.max(0, +(u.balance + delta).toFixed(2));
   u.lastSeen = Date.now();
   await saveUser(u);
+
+  // referral: 10% of positive top-ups to referrer
   if (delta > 0 && u.referredBy && actor === 'owner') {
     const ref = await getUser(u.referredBy);
     if (ref) {
@@ -128,6 +130,7 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
       await addLog({ actor: 'system', action: 'ref_bonus', meta: { to: ref.tgId, from: tgId, bonus } });
     }
   }
+
   await addLog({ actor, action: delta >= 0 ? 'balance_add' : 'balance_sub', meta: { tgId, delta, newBalance: u.balance } });
   return u;
 }
@@ -219,7 +222,9 @@ export async function saveSettings(s: SiteSettings): Promise<void> {
 }
 
 export async function setLoginChallenge(tgId: string, code: string): Promise<boolean> {
+  // key without colon — more reliable on Upstash REST path encoding
   const key = 'login_' + tgId;
+  // atomic SET with EX 300s
   const r = await redis('set', key, code, 'EX', 300);
   return r === 'OK' || r === true || r === 'ok';
 }

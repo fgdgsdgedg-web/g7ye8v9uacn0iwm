@@ -36,14 +36,17 @@ export async function POST(req: NextRequest) {
 
     let user = await getUser(tgId);
     if (user?.banned) {
-      return NextResponse.json({ error: 'banned', message: user.banReason || 'Аккаунт заблокирован' }, { status: 403 });
+      return NextResponse.json({
+        error: 'banned',
+        message: user.banReason || 'Аккаунт заблокирован'
+      }, { status: 403 });
     }
 
     if (mode === 'login') {
-      if (!user || !user.secretHash) {
+      if (!user || !(user as any).secretHash) {
         return NextResponse.json({ error: 'not_registered', message: 'Аккаунта нет', redirect: 'register' }, { status: 404 });
       }
-      const ok = await verifyPassword(password, user.secretHash);
+      const ok = await verifyPassword(password, (user as any).secretHash);
       if (!ok) {
         return NextResponse.json({ error: 'bad_password', message: 'Неверный пароль' }, { status: 401 });
       }
@@ -74,8 +77,8 @@ export async function POST(req: NextRequest) {
           }
         }
       }
-      user.secretHash = hash;
-      user.needsPassword = false;
+      (user as any).secretHash = hash;
+      (user as any).needsPassword = false;
       user.lastSeen = Date.now();
       await saveUser(user);
     }
