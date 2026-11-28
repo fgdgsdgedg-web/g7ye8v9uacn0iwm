@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-type Props = {
-  onVerify: (token: string) => void;
-};
+type Props = { onVerify: (token: string) => void };
 
 export function Captcha({ onVerify }: Props) {
   const [a, setA] = useState(0);
@@ -27,8 +25,7 @@ export function Captcha({ onVerify }: Props) {
     if (parseInt(ans, 10) === a + b) {
       setOk(true);
       setErr(false);
-      // simple client token; server still validates session flow
-      onVerify('ok-' + a + '-' + b + '-' + Date.now());
+      onVerify('ok');
     } else {
       setErr(true);
       next();
@@ -36,28 +33,16 @@ export function Captcha({ onVerify }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="text-lg" aria-hidden>🐾</span>
-        <span className="text-xs font-medium text-purple-200">Проверка · пушистый страж</span>
-      </div>
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <p className="mb-2 text-[11px] uppercase tracking-wider text-muted">Проверка</p>
       {ok ? (
-        <p className="text-xs text-green-400">✓ Прошёл проверку</p>
+        <p className="text-xs text-green-400">Готово</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-purple-200">{a} + {b} =</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={ans}
-            onChange={e => setAns(e.target.value.replace(/\D/g, ''))}
-            className="input !w-20 !py-2"
-            placeholder="?"
-          />
-          <button type="button" onClick={check} className="btn-primary !px-3 !py-2 text-xs">
-            OK
-          </button>
-          {err && <span className="text-[10px] text-red-400">неверно, новый пример</span>}
+          <input type="text" inputMode="numeric" value={ans} onChange={e => setAns(e.target.value.replace(/\D/g, ''))} className="input !w-20 !py-2" placeholder="?" />
+          <button type="button" onClick={check} className="btn-primary !px-3 !py-2 text-xs">OK</button>
+          {err && <span className="text-[10px] text-red-400">ещё раз</span>}
         </div>
       )}
     </div>
