@@ -8,46 +8,44 @@ export type User = {
   avatar?: string;
   balance: number;
   deposit: number;
-  role?: {
-    color?: string;
-    font?: string;
-    crown?: boolean;
-  };
+  role?: { color?: string; font?: string; crown?: boolean };
   banned?: boolean;
   banReason?: string;
   createdAt: number;
   lastSeen: number;
   digitalKey?: string;
   device?: Partial<DeviceInfo>;
+  refCode?: string;
+  referredBy?: string;
+  refCount?: number;
+  refEarned?: number;
+  secretHash?: string;
+  needsPassword?: boolean;
 };
 
 export type Product = {
   id: string;
   title: string;
   description: string;
-  price: number; // 0 = free
-  image?: string; // url or base64
-  instruction: string; // shown after purchase
+  price: number;
+  image?: string;
+  images?: string[];
+  reviewUrl?: string;
+  instruction: string;
   enabled: boolean;
   category?: string;
   stockStatus?: 'in_stock' | 'preorder' | 'out';
+  notifyTgId?: string;
+  sellerNick?: string;
   createdAt: number;
   updatedAt: number;
   sales: number;
 };
 
-export type Promo = {
-  code: string;
-  percent: number;
-  enabled: boolean;
-  maxUses?: number;
-  used?: number;
-};
-
 export type LogEntry = {
   id: string;
   at: number;
-  actor: string; // "owner" | tgId | "system" | digitalKey
+  actor: string;
   action: string;
   meta?: Record<string, any>;
 };
@@ -56,15 +54,37 @@ export type SiteSettings = {
   cryptoBotLink: string;
   cryptoAddresses: { network: string; address: string; note?: string }[];
   banner?: { enabled: boolean; text: string; link?: string };
+  ad?: {
+    enabled: boolean;
+    title: string;
+    description: string;
+    image: string;
+    durationSec: number;
+    buttons: { text: string; url: string }[];
+  };
 };
 
 const DEFAULT_SETTINGS: SiteSettings = {
   cryptoBotLink: '',
   cryptoAddresses: [],
-  banner: { enabled: false, text: '' }
+  banner: { enabled: false, text: '' },
+  ad: { enabled: false, title: '', description: '', image: '', durationSec: 30, buttons: [] }
 };
 
-// ─── Users ───────────────────────────────────────────────
+function parseHash(all: any): any[] {
+  if (!all) return [];
+  const out: any[] = [];
+  if (Array.isArray(all)) {
+    for (let i = 0; i < all.length; i += 2) {
+      try { out.push(JSON.parse(all[i + 1])); } catch {}
+    }
+  } else if (typeof all === 'object') {
+    for (const v of Object.values(all)) {
+      try { out.push(JSON.parse(v as string)); } catch {}
+    }
+  }
+  return out;
+}
 
 export async function getUser(tgId: string): Promise<User | null> {
   const raw = await redis('hget', 'users', tgId);
@@ -73,24 +93,23 @@ export async function getUser(tgId: string): Promise<User | null> {
 }
 
 export async function saveUser(user: User): Promise<void> {
+  if (!user.refCode) {
+    user.refCode = 'r' + user.tgId.slice(-6) + generateId().slice(0, 4);
+  }
   await redis('hset', 'users', user.tgId, JSON.stringify(user));
+  if (user.refCode) {
+    await redis('hset', 'refmap', user.refCode, user.tgId);
+  }
 }
 
 export async function listUsers(): Promise<User[]> {
-  const all = await redis('hgetall', 'users');
-  if (!all || typeof all !== 'object') return [];
-  const out: User[] = [];
-  // Upstash returns flat [k,v,k,v] or object depending on client; handle both
-  if (Array.isArray(all)) {
-    for (let i = 0; i < all.length; i += 2) {
-      try { out.push(JSON.parse(all[i + 1])); } catch {}
-    }
-  } else {
-    for (const v of Object.values(all)) {
-      try { out.push(JSON.parse(v as string)); } catch {}
-    }
-  }
-  return out.sort((a, b) => b.lastSeen - a.lastSeen);
+  return parseHash(await redis('hgetall', 'users')).sort((a, b) => b.lastSeen - a.lastSeen);
+}
+
+export async function getUserByRef(code: string): Promise<User | null> {
+  const tgId = await redis('hget', 'refmap', code);
+  if (!tgId) return null;
+  return getUser(String(tgId));
 }
 
 export async function updateBalance(tgId: string, delta: number, actor: string): Promise<User | null> {
@@ -99,11 +118,19 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
   u.balance = Math.max(0, +(u.balance + delta).toFixed(2));
   u.lastSeen = Date.now();
   await saveUser(u);
-  await addLog({
-    actor,
-    action: delta >= 0 ? 'balance_add' : 'balance_sub',
-    meta: { tgId, delta, newBalance: u.balance }
-  });
+
+  if (delta > 0 && u.referredBy && actor === 'owner') {
+    const ref = await getUser(u.referredBy);
+    if (ref) {
+      const bonus = +(delta * 0.1).toFixed(2);
+      ref.balance = +(ref.balance + bonus).toFixed(2);
+      ref.refEarned = +((ref.refEarned || 0) + bonus).toFixed(2);
+      await saveUser(ref);
+      await addLog({ actor: 'system', action: 'ref_bonus', meta: { to: ref.tgId, from: tgId, bonus } });
+    }
+  }
+
+  await addLog({ actor, action: delta >= 0 ? 'balance_add' : 'balance_sub', meta: { tgId, delta, newBalance: u.balance } });
   return u;
 }
 
@@ -116,8 +143,6 @@ export async function setDeposit(tgId: string, amount: number, actor: string): P
   return u;
 }
 
-// ─── Visitors (anonymous + fingerprint) ──────────────────
-
 export async function upsertVisitor(key: string, info: Partial<DeviceInfo> & { lastPath?: string }) {
   const raw = await redis('hget', 'visitors', key);
   let v: any = raw ? JSON.parse(raw) : { digitalKey: key, firstSeen: Date.now() };
@@ -127,37 +152,11 @@ export async function upsertVisitor(key: string, info: Partial<DeviceInfo> & { l
 }
 
 export async function listVisitors(): Promise<any[]> {
-  const all = await redis('hgetall', 'visitors');
-  if (!all) return [];
-  const out: any[] = [];
-  if (Array.isArray(all)) {
-    for (let i = 0; i < all.length; i += 2) {
-      try { out.push(JSON.parse(all[i + 1])); } catch {}
-    }
-  } else {
-    for (const v of Object.values(all)) {
-      try { out.push(JSON.parse(v as string)); } catch {}
-    }
-  }
-  return out.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+  return parseHash(await redis('hgetall', 'visitors')).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
 }
 
-// ─── Products ────────────────────────────────────────────
-
 export async function listProducts(): Promise<Product[]> {
-  const all = await redis('hgetall', 'products');
-  if (!all) return [];
-  const out: Product[] = [];
-  if (Array.isArray(all)) {
-    for (let i = 0; i < all.length; i += 2) {
-      try { out.push(JSON.parse(all[i + 1])); } catch {}
-    }
-  } else {
-    for (const v of Object.values(all)) {
-      try { out.push(JSON.parse(v as string)); } catch {}
-    }
-  }
-  return out.sort((a, b) => b.createdAt - a.createdAt);
+  return parseHash(await redis('hgetall', 'products')).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function getProduct(id: string): Promise<Product | null> {
@@ -174,8 +173,6 @@ export async function deleteProduct(id: string): Promise<void> {
   await redis('hdel', 'products', id);
 }
 
-// ─── Purchases ───────────────────────────────────────────
-
 export async function recordPurchase(tgId: string, productId: string, price: number) {
   const id = generateId('ord');
   const order = { id, tgId, productId, price, at: Date.now() };
@@ -186,24 +183,22 @@ export async function recordPurchase(tgId: string, productId: string, price: num
     p.sales = (p.sales || 0) + 1;
     await saveProduct(p);
   }
-  await addLog({
-    actor: tgId,
-    action: 'purchase',
-    meta: { productId, price, orderId: id }
-  });
+  await addLog({ actor: tgId, action: 'purchase', meta: { productId, price, orderId: id } });
   return order;
 }
 
-// ─── Logs (append-only) ──────────────────────────────────
+export async function listOrders(tgId: string, limit = 50): Promise<any[]> {
+  const rows = await redis('lrange', `orders:${tgId}`, 0, limit - 1);
+  if (!Array.isArray(rows)) return [];
+  return rows.map((r: string) => {
+    try { return JSON.parse(r); } catch { return null; }
+  }).filter(Boolean);
+}
 
 export async function addLog(entry: Omit<LogEntry, 'id' | 'at'>) {
-  const full: LogEntry = {
-    id: generateId('log'),
-    at: Date.now(),
-    ...entry
-  };
+  const full: LogEntry = { id: generateId('log'), at: Date.now(), ...entry };
   await redis('lpush', 'logs', JSON.stringify(full));
-  await redis('ltrim', 'logs', 0, 1999); // keep last 2000
+  await redis('ltrim', 'logs', 0, 1999);
   return full;
 }
 
@@ -212,10 +207,8 @@ export async function getLogs(limit = 200): Promise<LogEntry[]> {
   if (!Array.isArray(rows)) return [];
   return rows.map((r: string) => {
     try { return JSON.parse(r); } catch { return null; }
-  }).filter(Boolean);
+  }).filter(Boolean) as LogEntry[];
 }
-
-// ─── Settings ────────────────────────────────────────────
 
 export async function getSettings(): Promise<SiteSettings> {
   const raw = await redis('get', 'settings');
@@ -227,11 +220,9 @@ export async function saveSettings(s: SiteSettings): Promise<void> {
   await redis('set', 'settings', JSON.stringify(s));
 }
 
-// ─── Login challenges (Telegram) ─────────────────────────
-
 export async function setLoginChallenge(tgId: string, code: string) {
   await redis('set', `login:${tgId}`, code);
-  await redis('expire', `login:${tgId}`, 300); // 5 min
+  await redis('expire', `login:${tgId}`, 300);
 }
 
 export async function getLoginChallenge(tgId: string): Promise<string | null> {
@@ -241,20 +232,6 @@ export async function getLoginChallenge(tgId: string): Promise<string | null> {
 export async function clearLoginChallenge(tgId: string) {
   await redis('del', `login:${tgId}`);
 }
-
-export { hasRedis };
-
-// ─── Orders list for profile ─────────────────────────────
-
-export async function listOrders(tgId: string, limit = 50): Promise<any[]> {
-  const rows = await redis('lrange', `orders:${tgId}`, 0, limit - 1);
-  if (!Array.isArray(rows)) return [];
-  return rows.map((r: string) => {
-    try { return JSON.parse(r); } catch { return null; }
-  }).filter(Boolean);
-}
-
-// ─── Promos ──────────────────────────────────────────────
 
 export async function getPromos(): Promise<Record<string, any>> {
   const raw = await redis('get', 'promos');
@@ -278,17 +255,14 @@ export async function applyPromo(code: string): Promise<{ ok: boolean; percent?:
   return { ok: true, percent: p.percent || 0 };
 }
 
-export async function setLoginChallenge(tgId: string, code: string) {
-  await redis('set', `login:${tgId}`, code);
-  await redis('expire', `login:${tgId}`, 300);
+export async function getPartners(): Promise<any[]> {
+  const raw = await redis('get', 'partners');
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch { return []; }
 }
 
-export async function getLoginChallenge(tgId: string): Promise<string | null> {
-  return redis('get', `login:${tgId}`);
-}
-
-export async function clearLoginChallenge(tgId: string) {
-  await redis('del', `login:${tgId}`);
+export async function savePartners(list: any[]) {
+  await redis('set', 'partners', JSON.stringify(list));
 }
 
 export { hasRedis };
