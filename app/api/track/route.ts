@@ -15,6 +15,7 @@ function rateOk(key: string, max = 8, windowMs = 60000): boolean {
   }
   e.count += 1;
   hitMap.set(key, e);
+  // avoid Map iterator (TS downlevelIteration) — simple reset
   if (hitMap.size > 5000) {
     hitMap.clear();
     hitMap.set(key, e);

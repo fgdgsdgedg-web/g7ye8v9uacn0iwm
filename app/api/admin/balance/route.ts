@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { updateBalance } from '@/lib/store';
+import { updateBalance, setDeposit, getUser, addLog } from '@/lib/store';
+import { sendTelegram } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
 
@@ -8,14 +9,34 @@ export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
     const body = await req.json();
-    const tgId = String(body.tgId || '');
+    const tgId = String(body.tgId || '').replace(/\D/g, '');
     const delta = Number(body.delta);
-    if (!tgId || !Number.isFinite(delta)) {
-      return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+    const deposit = body.deposit !== undefined ? Number(body.deposit) : undefined;
+    const note = String(body.note || '').slice(0, 200);
+
+    if (!tgId) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+
+    let user = null;
+    if (Number.isFinite(delta) && delta !== 0) {
+      user = await updateBalance(tgId, delta, 'owner');
+      if (user) {
+        const sign = delta > 0 ? '+' : '';
+        await sendTelegram(
+          tgId,
+          '💎 <b>Баланс обновлён</b>\n\n' +
+            'ROOT / Owner изменил баланс: <b>' + sign + delta.toFixed(2) + ' USD</b>\n' +
+            'Текущий баланс: <b>$' + user.balance.toFixed(2) + '</b>\n' +
+            (note ? '\n💬 ' + note : '')
+        );
+      }
     }
-    const user = await updateBalance(tgId, delta, 'owner');
+    if (deposit !== undefined && Number.isFinite(deposit)) {
+      user = await setDeposit(tgId, deposit, 'owner');
+    }
+    if (!user) user = await getUser(tgId);
     if (!user) return NextResponse.json({ error: 'not_found' }, { status: 404 });
-    return NextResponse.json({ ok: true, balance: user.balance });
+
+    return NextResponse.json({ ok: true, balance: user.balance, deposit: user.deposit });
   } catch {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLoginChallenge, getUser, saveUser, addLog, hasRedis } from '@/lib/store';
-import type { User } from '@/lib/store';
+import { getLoginChallenge, getUser, saveUser, addLog, hasRedis, type User } from '@/lib/store';
 import { createSession, createAdminSession, adminTgId } from '@/lib/auth';
 import { redis } from '@/lib/redis';
 
@@ -19,24 +18,21 @@ export async function GET(req: NextRequest) {
     await redis('del', `login_ok:${tgId}`);
 
     const existing = await getUser(tgId);
-    const isNew = !existing || Boolean((existing as { needsPassword?: boolean }).needsPassword);
+    const isNew = !existing || !!(existing as any).needsPassword;
 
-    let user: User;
-    if (existing) {
-      user = { ...existing, lastSeen: Date.now() };
-    } else {
-      user = {
-        tgId,
-        nick: 'user_' + tgId.slice(-4),
-        balance: 0,
-        deposit: 0,
-        createdAt: Date.now(),
-        lastSeen: Date.now()
-      };
-    }
+    const user: User = existing
+      ? { ...existing, lastSeen: Date.now() }
+      : {
+          tgId,
+          nick: 'user_' + tgId.slice(-4),
+          balance: 0,
+          deposit: 0,
+          createdAt: Date.now(),
+          lastSeen: Date.now()
+        };
 
     if (isNew) {
-      (user as User & { needsPassword?: boolean }).needsPassword = true;
+      (user as any).needsPassword = true;
     }
 
     await saveUser(user);
@@ -48,13 +44,8 @@ export async function GET(req: NextRequest) {
       role: user.role ? JSON.stringify(user.role) : undefined
     });
 
-    if (isNew || (user as User & { needsPassword?: boolean }).needsPassword) {
-      return NextResponse.json({
-        ok: true,
-        needsPassword: true,
-        isNew: true,
-        isAdmin: tgId === adminTgId()
-      });
+    if (isNew || (user as any).needsPassword) {
+      return NextResponse.json({ ok: true, needsPassword: true, isNew: true, isAdmin: tgId === adminTgId() });
     }
 
     if (tgId === adminTgId()) {

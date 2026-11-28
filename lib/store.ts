@@ -277,3 +277,18 @@ export async function applyPromo(code: string): Promise<{ ok: boolean; percent?:
   await savePromos(promos);
   return { ok: true, percent: p.percent || 0 };
 }
+
+export async function setLoginChallenge(tgId: string, code: string) {
+  await redis('set', `login:${tgId}`, code);
+  await redis('expire', `login:${tgId}`, 300);
+}
+
+export async function getLoginChallenge(tgId: string): Promise<string | null> {
+  return redis('get', `login:${tgId}`);
+}
+
+export async function clearLoginChallenge(tgId: string) {
+  await redis('del', `login:${tgId}`);
+}
+
+export { hasRedis };
