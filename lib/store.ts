@@ -118,6 +118,8 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
   u.balance = Math.max(0, +(u.balance + delta).toFixed(2));
   u.lastSeen = Date.now();
   await saveUser(u);
+
+  // referral: 10% of positive top-ups to referrer
   if (delta > 0 && u.referredBy && actor === 'owner') {
     const ref = await getUser(u.referredBy);
     if (ref) {
@@ -128,6 +130,7 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
       await addLog({ actor: 'system', action: 'ref_bonus', meta: { to: ref.tgId, from: tgId, bonus } });
     }
   }
+
   await addLog({ actor, action: delta >= 0 ? 'balance_add' : 'balance_sub', meta: { tgId, delta, newBalance: u.balance } });
   return u;
 }
@@ -229,11 +232,13 @@ export async function setLoginChallenge(tgId: string, code: string): Promise<boo
   const key = 'login_' + tgId;
   const r = await redis('set', key, code, 'EX', '300');
   if (r === 'OK' || r === true || String(r).toUpperCase() === 'OK') return true;
+  // fallback: set without EX then expire
   const r2 = await redis('set', key, code);
   if (r2 === 'OK' || r2 === true || String(r2).toUpperCase() === 'OK') {
     await redis('expire', key, '300');
     return true;
   }
+  // last resort: verify by read-back
   await redis('set', key, code);
   const check = await redis('get', key);
   return check != null && String(check) === code;

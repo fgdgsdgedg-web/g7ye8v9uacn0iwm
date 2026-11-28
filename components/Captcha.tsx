@@ -40,7 +40,14 @@ export function Captcha({ onVerify }: Props) {
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-purple-200">{a} + {b} =</span>
-          <input type="text" inputMode="numeric" value={ans} onChange={e => setAns(e.target.value.replace(/\D/g, ''))} className="input !w-20 !py-2" placeholder="?" />
+          <input
+            type="text"
+            inputMode="numeric"
+            value={ans}
+            onChange={e => setAns(e.target.value.replace(/\D/g, ''))}
+            className="input !w-20 !py-2"
+            placeholder="?"
+          />
           <button type="button" onClick={check} className="btn-primary !px-3 !py-2 text-xs">OK</button>
           {err && <span className="text-[10px] text-red-400">ещё раз</span>}
         </div>
