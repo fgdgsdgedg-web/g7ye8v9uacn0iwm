@@ -45,3 +45,44 @@ export async function sendTelegram(chatId: string | number, text: string, extra:
     return null;
   }
 }
+
+export async function fetchTgProfile(tgId: string): Promise<{ username?: string; first_name?: string; avatar?: string }> {
+  const token = botToken();
+  if (!token) return {};
+  try {
+    const chatR = await fetch(`https://api.telegram.org/bot${token}/getChat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: tgId }),
+      cache: 'no-store'
+    });
+    const chatJ = await chatR.json();
+    const username = chatJ?.result?.username;
+    const first_name = chatJ?.result?.first_name;
+    let avatar: string | undefined;
+    try {
+      const ph = await fetch(`https://api.telegram.org/bot${token}/getUserProfilePhotos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: Number(tgId), limit: 1 }),
+        cache: 'no-store'
+      });
+      const phJ = await ph.json();
+      const fileId = phJ?.result?.photos?.[0]?.[0]?.file_id;
+      if (fileId) {
+        const fr = await fetch(`https://api.telegram.org/bot${token}/getFile`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ file_id: fileId }),
+          cache: 'no-store'
+        });
+        const fj = await fr.json();
+        const path = fj?.result?.file_path;
+        if (path) avatar = `https://api.telegram.org/file/bot${token}/${path}`;
+      }
+    } catch {}
+    return { username, first_name, avatar };
+  } catch {
+    return {};
+  }
+}
