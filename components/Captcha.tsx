@@ -4,52 +4,60 @@ import { useEffect, useState } from 'react';
 
 type Props = { onVerify: (token: string) => void };
 
-export function Captcha({ onVerify }: Props) {
-  const [a, setA] = useState(0);
-  const [b, setB] = useState(0);
-  const [ans, setAns] = useState('');
-  const [ok, setOk] = useState(false);
-  const [err, setErr] = useState(false);
+const TILES = [
+  { id: 'fox', emoji: '🦊', label: 'лис' },
+  { id: 'wolf', emoji: '🐺', label: 'волк' },
+  { id: 'cat', emoji: '🐱', label: 'кот' },
+  { id: 'dog', emoji: '🐶', label: 'пёс' },
+  { id: 'bunny', emoji: '🐰', label: 'крол' },
+  { id: 'bear', emoji: '🐻', label: 'медв' }
+];
 
-  function next() {
-    setA(2 + Math.floor(Math.random() * 8));
-    setB(1 + Math.floor(Math.random() * 9));
-    setAns('');
+export function Captcha({ onVerify }: Props) {
+  const [target, setTarget] = useState(TILES[0]);
+  const [order, setOrder] = useState(TILES);
+  const [ok, setOk] = useState(false);
+  const [shake, setShake] = useState(false);
+
+  function reshuffle() {
+    const t = TILES[Math.floor(Math.random() * TILES.length)];
+    setTarget(t);
+    setOrder([...TILES].sort(() => Math.random() - 0.5));
     setOk(false);
-    setErr(false);
   }
 
-  useEffect(() => { next(); }, []);
+  useEffect(() => { reshuffle(); }, []);
 
-  function check() {
-    if (parseInt(ans, 10) === a + b) {
+  function pick(id: string) {
+    if (ok) return;
+    if (id === target.id) {
       setOk(true);
-      setErr(false);
-      onVerify('ok');
+      onVerify('furry-' + id + '-' + Date.now());
     } else {
-      setErr(true);
-      next();
+      setShake(true);
+      setTimeout(() => { setShake(false); reshuffle(); }, 400);
     }
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-      <p className="mb-2 text-[11px] uppercase tracking-wider text-muted">Проверка</p>
+    <div className={'rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-500/10 to-black/40 p-4 ' + (shake ? 'animate-pulse' : '')}>
+      <p className="mb-3 text-center text-xs text-purple-200/90">
+        {ok ? 'Проверка пройдена' : <>Нажми на: <span className="font-semibold text-purple-100">{target.label}</span> {target.emoji}</>}
+      </p>
       {ok ? (
-        <p className="text-xs text-green-400">Готово</p>
+        <div className="flex justify-center text-2xl">✓</div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm text-purple-200">{a} + {b} =</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={ans}
-            onChange={e => setAns(e.target.value.replace(/\D/g, ''))}
-            className="input !w-20 !py-2"
-            placeholder="?"
-          />
-          <button type="button" onClick={check} className="btn-primary !px-3 !py-2 text-xs">OK</button>
-          {err && <span className="text-[10px] text-red-400">ещё раз</span>}
+        <div className="grid grid-cols-3 gap-2">
+          {order.map(t => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => pick(t.id)}
+              className="flex h-14 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-2xl transition hover:border-purple-400/40 hover:bg-purple-500/20 hover:shadow-[0_0_20px_rgba(168,85,247,0.25)]"
+            >
+              {t.emoji}
+            </button>
+          ))}
         </div>
       )}
     </div>

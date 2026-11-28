@@ -35,44 +35,65 @@ async function isAdminRequest(req: NextRequest): Promise<boolean> {
   }
 }
 
+function withSecurity(res: NextResponse) {
+  res.headers.set('X-Frame-Options', 'DENY');
+  res.headers.set('X-Content-Type-Options', 'nosniff');
+  res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.headers.set('X-DNS-Prefetch-Control', 'off');
+  res.headers.delete('X-Powered-By');
+  return res;
+}
+
 const PUBLIC = ['/login', '/api', '/404', '/_next', '/favicon'];
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
 
-  // hide admin
   if (path === '/admin' || path.startsWith('/admin/')) {
     const ok = await isAdminRequest(req);
     if (!ok) {
       const url = req.nextUrl.clone();
       url.pathname = '/404';
-      return NextResponse.rewrite(url);
+      return withSecurity(NextResponse.rewrite(url));
     }
-    return NextResponse.next();
+    return withSecurity(NextResponse.next());
   }
 
-  // probes
   const lower = path.toLowerCase();
-  if (lower.includes('wp-admin') || lower.includes('.env') || lower.includes('phpmyadmin')) {
+  if (
+    lower.includes('wp-admin') ||
+    lower.includes('.env') ||
+    lower.includes('phpmyadmin') ||
+    lower.includes('xmlrpc') ||
+    lower.endsWith('.php') ||
+    lower.includes('actuator')
+  ) {
     const url = req.nextUrl.clone();
     url.pathname = '/404';
-    return NextResponse.rewrite(url);
+    return withSecurity(NextResponse.rewrite(url));
   }
 
-  // public paths
+  if (path.startsWith('/api/admin')) {
+    const ok = await isAdminRequest(req);
+    if (!ok) {
+      return withSecurity(NextResponse.json({ error: 'not_found' }, { status: 404 }));
+    }
+    return withSecurity(NextResponse.next());
+  }
+
   if (PUBLIC.some(p => path === p || path.startsWith(p + '/') || path.startsWith(p))) {
-    return NextResponse.next();
+    return withSecurity(NextResponse.next());
   }
 
-  // gate: must be logged in
   const ok = await hasSession(req);
   if (!ok) {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
-    return NextResponse.redirect(url);
+    return withSecurity(NextResponse.redirect(url));
   }
 
-  return NextResponse.next();
+  return withSecurity(NextResponse.next());
 }
 
 export const config = {
