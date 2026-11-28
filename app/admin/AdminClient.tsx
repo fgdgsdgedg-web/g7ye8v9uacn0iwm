@@ -3,75 +3,102 @@
 import { useMemo, useState } from 'react';
 import { formatMoney } from '@/lib/utils';
 
-type Tab = 'users' | 'products' | 'visitors' | 'logs' | 'broadcast' | 'settings' | 'refs' | 'stats';
+type Tab = 'overview' | 'users' | 'products' | 'partners' | 'visitors' | 'logs' | 'mail' | 'settings';
 
-const ICONS = [
-  { id: '', label: 'нет' },
-  { id: 'crown', label: 'корона' },
-  { id: 'hammer', label: 'молот' },
-  { id: 'star', label: 'звезда' },
-  { id: 'partner', label: 'партнёр' },
-  { id: 'root', label: 'ROOT' }
-];
+function ago(ts?: number) {
+  if (!ts) return '—';
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return s + 'с назад';
+  if (s < 3600) return Math.floor(s / 60) + 'м назад';
+  if (s < 86400) return Math.floor(s / 3600) + 'ч назад';
+  return Math.floor(s / 86400) + 'д назад';
+}
 
-const COLORS = ['', '#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#f87171', '#e2e8f0'];
-
-function flag(country?: string) {
-  if (!country || country.length !== 2) return null;
-  const code = country.toUpperCase();
-  const a = 0x1f1e6 + (code.charCodeAt(0) - 65);
-  const b = 0x1f1e6 + (code.charCodeAt(1) - 65);
+function flag(c?: string) {
+  if (!c || c.length !== 2) return '';
   try {
-    return String.fromCodePoint(a, b);
+    return String.fromCodePoint(...[...c.toUpperCase()].map(ch => 0x1f1e6 + ch.charCodeAt(0) - 65));
   } catch {
-    return code;
+    return c;
   }
 }
 
-export function AdminClient({ users, products, logs, settings, visitors }: any) {
-  const [tab, setTab] = useState<Tab>('users');
-  const [note, setNote] = useState('');
-  const [banReason, setBanReason] = useState('Нарушение правил');
-  const [broadcast, setBroadcast] = useState('');
-  const [selected, setSelected] = useState<Record<string, boolean>>({});
+const COLORS = ['#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#f87171', '#e2e8f0', '#c084fc'];
+
+export function AdminClient({ users = [], products = [], logs = [], settings, visitors = [], partners = [] }: any) {
+  const [tab, setTab] = useState<Tab>('overview');
+  const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<any | null>(null);
-  const [editNick, setEditNick] = useState('');
-  const [editTitle, setEditTitle] = useState('');
-  const [editColor, setEditColor] = useState('');
-  const [editIcon, setEditIcon] = useState('');
-  const [editCrown, setEditCrown] = useState(false);
-  const [editPass, setEditPass] = useState('');
-  const [customDelta, setCustomDelta] = useState('10');
+  const [user, setUser] = useState<any>(null);
+  const [editP, setEditP] = useState<any>(null);
+  const [nick, setNick] = useState('');
+  const [title, setTitle] = useState('');
+  const [color, setColor] = useState('');
+  const [crown, setCrown] = useState(false);
+  const [pass, setPass] = useState('');
+  const [note, setNote] = useState('');
+  const [banReason, setBanReason] = useState('Нарушение правил');
+  const [delta, setDelta] = useState('10');
+  const [pTitle, setPTitle] = useState('');
+  const [pDesc, setPDesc] = useState('');
+  const [pPrice, setPPrice] = useState('');
+  const [pCat, setPCat] = useState('');
+  const [pImg, setPImg] = useState('');
+  const [pInst, setPInst] = useState('');
+  const [pStock, setPStock] = useState('in_stock');
+  const [pNotify, setPNotify] = useState('');
+  const [pSeller, setPSeller] = useState('');
+  const [pReview, setPReview] = useState('');
+  const [prName, setPrName] = useState('');
+  const [prLink, setPrLink] = useState('');
+  const [prLogo, setPrLogo] = useState('');
+  const [prTitle, setPrTitle] = useState('');
+  const [prColor, setPrColor] = useState('#a78bfa');
+  const [mail, setMail] = useState('');
+  const [pick, setPick] = useState<Record<string, boolean>>({});
+  const [cryptoLink, setCryptoLink] = useState(settings?.cryptoBotLink || '');
+  const [cryptoLines, setCryptoLines] = useState(
+    (settings?.cryptoAddresses || []).map((a: any) => [a.network, a.address, a.note || ''].join(' | ')).join('\n')
+  );
+  const [bannerOn, setBannerOn] = useState(!!settings?.banner?.enabled);
+  const [bannerText, setBannerText] = useState(settings?.banner?.text || '');
+  const [bannerLink, setBannerLink] = useState(settings?.banner?.link || '');
 
-  const registered = useMemo(() => users || [], [users]);
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return users;
+    return users.filter(
+      (u: any) =>
+        String(u.nick || '').toLowerCase().includes(s) ||
+        String(u.tgId || '').includes(s) ||
+        String(u.digitalKey || '').toLowerCase().includes(s)
+    );
+  }, [users, q]);
 
   const stats = useMemo(() => {
-    const byActor: Record<string, number> = {};
-    for (const l of logs || []) {
-      const a = l.actor || 'unknown';
-      byActor[a] = (byActor[a] || 0) + 1;
-    }
-    const top = Object.entries(byActor).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    const by: Record<string, number> = {};
+    for (const l of logs) by[l.actor || '?'] = (by[l.actor || '?'] || 0) + 1;
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 8);
     return {
-      users: registered.length,
-      products: (products || []).length,
-      visitors: (visitors || []).length,
-      logs: (logs || []).length,
-      banned: registered.filter((u: any) => u.banned).length,
+      users: users.length,
+      banned: users.filter((u: any) => u.banned).length,
+      products: products.length,
+      visitors: visitors.length,
+      partners: partners.length,
+      logs: logs.length,
       top
     };
-  }, [logs, registered, products, visitors]);
+  }, [users, products, visitors, partners, logs]);
 
-  async function api(url: string, body: any) {
+  async function post(url: string, body?: any, method = 'POST') {
     setBusy(true);
     setMsg('');
     try {
       const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -79,168 +106,85 @@ export function AdminClient({ users, products, logs, settings, visitors }: any) 
         setBusy(false);
         return false;
       }
-      setMsg('Готово');
-      setTimeout(() => location.reload(), 450);
+      setMsg('Сохранено');
+      setTimeout(() => location.reload(), 400);
       return true;
     } catch {
-      setMsg('Сеть');
+      setMsg('Ошибка сети');
       setBusy(false);
       return false;
     }
   }
 
   function openUser(u: any) {
-    setOpen(u);
-    setEditNick(u.nick || '');
-    setEditTitle(u.role?.title || '');
-    setEditColor(u.role?.color || '');
-    setEditIcon(u.role?.icon || '');
-    setEditCrown(!!u.role?.crown);
-    setEditPass('');
+    setUser(u);
+    setNick(u.nick || '');
+    setTitle(u.role?.title || '');
+    setColor(u.role?.color || '');
+    setCrown(!!u.role?.crown);
+    setPass('');
   }
 
-  async function saveUserPanel() {
-    if (!open) return;
-    await api('/api/admin/user', {
-      tgId: open.tgId,
-      nick: editNick,
-      role: { title: editTitle, color: editColor, icon: editIcon, crown: editCrown },
-      password: editPass || undefined
-    });
+  function openProduct(p: any | null) {
+    setEditP(p === undefined ? null : p);
+    setPTitle(p?.title || '');
+    setPDesc(p?.description || '');
+    setPPrice(p ? String(p.price) : '');
+    setPCat(p?.category || '');
+    setPImg((p?.images || []).join('\n') || p?.image || '');
+    setPInst(p?.instruction || '');
+    setPStock(p?.stockStatus || 'in_stock');
+    setPNotify(p?.notifyTgId || '');
+    setPSeller(p?.sellerNick || '');
+    setPReview(p?.reviewUrl || '');
   }
 
-  async function adjustBalance(tgId: string, delta: number) {
-    await api('/api/admin/balance', { tgId, delta, note });
-  }
-
-  async function banUser(tgId: string, banned: boolean, digitalKey?: string) {
-    await api('/api/admin/ban', { tgId, banned, reason: banReason, digitalKey });
-  }
-
-  async function sendBroadcast(toAll: boolean) {
-    setBusy(true);
-    const ids = toAll ? [] : Object.keys(selected).filter(k => selected[k]);
-    const r = await fetch('/api/admin/broadcast', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(toAll ? { text: broadcast, to: 'all' } : { text: broadcast, ids })
-    });
-    const j = await r.json();
-    setMsg(r.ok ? `Отправлено ${j.sent}/${j.total || j.sent}` : 'Ошибка');
-    setBusy(false);
-  }
-
-  async function saveProduct(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const images = String(fd.get('images') || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 8);
-    await api('/api/admin/products', {
-      title: String(fd.get('title') || ''),
-      description: String(fd.get('description') || ''),
-      price: Number(fd.get('price') || 0),
-      instruction: String(fd.get('instruction') || ''),
-      image: images[0] || '',
-      images,
-      reviewUrl: String(fd.get('reviewUrl') || ''),
-      category: String(fd.get('category') || ''),
-      stockStatus: String(fd.get('stockStatus') || 'in_stock'),
-      notifyTgId: String(fd.get('notifyTgId') || ''),
-      sellerNick: String(fd.get('sellerNick') || ''),
-      enabled: true
-    });
-  }
-
-  async function deleteProduct(id: string) {
-    setBusy(true);
-    const r = await fetch('/api/admin/products?id=' + encodeURIComponent(id), { method: 'DELETE' });
-    setMsg(r.ok ? 'Удалено' : 'Ошибка');
-    if (r.ok) setTimeout(() => location.reload(), 400);
-    else setBusy(false);
-  }
-
-  async function saveSettings(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const addresses = String(fd.get('cryptoAddresses') || '')
-      .split('\n')
-      .map(line => line.trim())
-      .filter(Boolean)
-      .map(line => {
-        const [network, address, ...rest] = line.split('|').map(s => s.trim());
-        return { network: network || 'CRYPTO', address: address || '', note: rest.join('|') || '' };
-      });
-    await api('/api/admin/settings', {
-      cryptoBotLink: String(fd.get('cryptoBotLink') || ''),
-      cryptoAddresses: addresses,
-      banner: {
-        enabled: fd.get('bannerEnabled') === 'on',
-        text: String(fd.get('bannerText') || ''),
-        link: String(fd.get('bannerLink') || '')
-      }
-    });
-  }
-
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'stats', label: 'Статы' },
+  const nav: { id: Tab; label: string }[] = [
+    { id: 'overview', label: 'Обзор' },
     { id: 'users', label: 'Юзеры' },
     { id: 'products', label: 'Товары' },
+    { id: 'partners', label: 'Партнёры' },
     { id: 'visitors', label: 'Гости' },
-    { id: 'refs', label: 'Рефы' },
     { id: 'logs', label: 'Логи' },
-    { id: 'broadcast', label: 'Рассылка' },
+    { id: 'mail', label: 'Рассылка' },
     { id: 'settings', label: 'Настройки' }
   ];
 
   return (
-    <div className="space-y-5">
-      {msg && <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-2 text-sm text-purple-200">{msg}</div>}
-      <div className="flex flex-wrap gap-2">
-        {tabs.map(t => (
-          <button key={t.id} type="button" onClick={() => setTab(t.id)} className={'rounded-xl px-3 py-2 text-xs font-medium transition ' + (tab === t.id ? 'bg-purple-600/30 text-purple-100' : 'bg-white/5 text-muted hover:bg-white/10')}>
-            {t.label}
+    <div className="space-y-6">
+      {msg && <div className="rounded-2xl border border-purple-400/30 bg-purple-500/15 px-4 py-3 text-sm text-purple-100">{msg}</div>}
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1.5">
+        {nav.map(n => (
+          <button key={n.id} type="button" onClick={() => setTab(n.id)} className={'rounded-xl px-3.5 py-2 text-xs font-medium transition ' + (tab === n.id ? 'bg-purple-500/25 text-white' : 'text-muted hover:bg-white/5')}>
+            {n.label}
           </button>
         ))}
       </div>
 
-      {tab === 'stats' && (
+      {tab === 'overview' && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[['Юзеры', stats.users], ['Товары', stats.products], ['Гости', stats.visitors], ['Логи', stats.logs], ['Баны', stats.banned]].map(([k, v]) => (
-            <div key={String(k)} className="rounded-2xl border border-white/10 bg-gradient-to-br from-purple-500/10 to-black/30 p-4">
-              <div className="text-[11px] uppercase tracking-wider text-muted">{k}</div>
-              <div className="mt-1 text-2xl font-semibold text-purple-100">{v}</div>
+          {[['Юзеры', stats.users], ['В бане', stats.banned], ['Товары', stats.products], ['Партнёры', stats.partners], ['Гости', stats.visitors], ['События', stats.logs]].map(([l, v]) => (
+            <div key={String(l)} className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-purple-950/20 p-5">
+              <div className="text-[11px] uppercase tracking-wider text-muted">{l}</div>
+              <div className="mt-2 text-3xl font-semibold text-purple-100">{v}</div>
             </div>
           ))}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:col-span-2">
-            <div className="mb-2 text-[11px] uppercase tracking-wider text-muted">Активность в логах</div>
-            {stats.top.map(([actor, n]: any) => (
-              <div key={actor} className="mb-1 flex items-center gap-2 text-xs">
-                <span className={'w-28 truncate ' + (actor === 'owner' ? 'font-semibold text-purple-300' : 'text-muted')}>{actor === 'owner' ? 'Владелец' : actor}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-purple-500/70" style={{ width: `${Math.min(100, (n / (stats.top[0]?.[1] || 1)) * 100)}%` }} />
-                </div>
-                <span className="w-8 text-right text-purple-200">{n}</span>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
       {tab === 'users' && (
-        <div className="space-y-3">
-          <div className="grid gap-3 rounded-2xl border border-white/10 p-4 sm:grid-cols-2">
-            <input value={note} onChange={e => setNote(e.target.value)} className="input" placeholder="Комментарий к балансу" />
-            <input value={banReason} onChange={e => setBanReason(e.target.value)} className="input" placeholder="Причина бана" />
-          </div>
-          {registered.map((u: any) => (
-            <button key={u.tgId} type="button" onClick={() => openUser(u)} className={'flex w-full flex-wrap items-center gap-3 rounded-2xl border p-4 text-left ' + (u.banned ? 'animate-pulse border-red-500/50 bg-red-500/10' : 'border-white/10 bg-white/[0.03]')}>
-              {u.avatar ? <img src={u.avatar} alt="" className="h-11 w-11 rounded-full object-cover" /> : <div className="flex h-11 w-11 items-center justify-center rounded-full bg-purple-500/20 text-xs">{(u.nick || '?').slice(0, 2)}</div>}
+        <div className="space-y-4">
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск ник / ID" className="input" />
+          {filtered.map((u: any) => (
+            <button key={u.tgId} type="button" onClick={() => openUser(u)} className={'flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition hover:border-purple-400/40 ' + (u.banned ? 'animate-pulse border-red-500/40 bg-red-500/10' : 'border-white/10 bg-white/[0.03]')}>
+              {u.avatar ? <img src={u.avatar} alt="" className="h-12 w-12 rounded-2xl object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/25 text-sm">{(u.nick || '?').slice(0, 2)}</div>}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span style={{ color: u.role?.color || undefined }} className="font-medium">{(u.role?.crown || u.role?.icon === 'crown') ? '◆ ' : ''}{u.nick}</span>
-                  {u.role?.title && <span className="rounded bg-white/10 px-1.5 text-[10px]">{u.role.title}</span>}
+                  <span style={{ color: u.role?.color || undefined }} className="font-medium">{u.role?.crown ? '◆ ' : ''}{u.nick}</span>
+                  {u.role?.title && <span className="rounded-md bg-white/10 px-1.5 text-[10px]">{u.role.title}</span>}
                   {u.banned && <span className="text-[10px] font-bold text-red-400">BAN</span>}
                 </div>
-                <div className="text-[11px] text-muted">{u.device?.country ? flag(u.device.country) + ' ' : ''}ID {u.tgId} · {formatMoney(u.balance || 0)}</div>
+                <div className="text-[11px] text-muted">{u.device?.country ? flag(u.device.country) + ' ' : ''}{formatMoney(u.balance || 0)} · онлайн {ago(u.lastSeen)}</div>
               </div>
             </button>
           ))}
@@ -249,32 +193,39 @@ export function AdminClient({ users, products, logs, settings, visitors }: any) 
 
       {tab === 'products' && (
         <div className="space-y-4">
-          <form onSubmit={saveProduct} className="space-y-3 rounded-2xl border border-white/10 p-4">
-            <input name="title" placeholder="Название" className="input" required />
-            <textarea name="description" placeholder="Описание" className="input min-h-[70px]" />
-            <div className="grid gap-2 sm:grid-cols-2">
-              <input name="price" type="number" step="0.01" placeholder="Цена" className="input" />
-              <input name="category" placeholder="Категория" className="input" />
-            </div>
-            <select name="stockStatus" className="input">
-              <option value="in_stock">В наличии</option>
-              <option value="preorder">Под заказ</option>
-              <option value="out">Нет</option>
-            </select>
-            <textarea name="images" placeholder="URL картинок" className="input min-h-[60px]" />
-            <input name="reviewUrl" placeholder="Обзор" className="input" />
-            <input name="notifyTgId" placeholder="TG ID уведа" className="input" />
-            <input name="sellerNick" placeholder="By" className="input" />
-            <textarea name="instruction" placeholder="Инструкция" className="input min-h-[70px]" />
-            <button type="submit" disabled={busy} className="btn-primary w-full">Сохранить</button>
-          </form>
-          {(products || []).map((p: any) => (
-            <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 p-4">
+          <button type="button" onClick={() => openProduct(null)} className="btn-primary">+ Новый товар</button>
+          {products.map((p: any) => (
+            <div key={p.id} className="flex gap-3 rounded-2xl border border-white/10 p-3">
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{p.title}</div>
-                <div className="text-xs text-muted">{formatMoney(p.price || 0)}</div>
+                <div className="text-xs text-purple-300">{formatMoney(p.price || 0)}</div>
+                <div className="mt-2 flex gap-3">
+                  <button type="button" onClick={() => openProduct(p)} className="text-[10px] text-purple-300 underline">Изменить</button>
+                  <button type="button" disabled={busy} onClick={() => post('/api/admin/products?id=' + encodeURIComponent(p.id), undefined, 'DELETE')} className="text-[10px] text-red-300 underline">Удалить</button>
+                </div>
               </div>
-              <button type="button" onClick={() => deleteProduct(p.id)} className="text-[10px] text-red-300">Удалить</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'partners' && (
+        <div className="space-y-4">
+          <div className="space-y-2 rounded-3xl border border-white/10 p-4">
+            <input value={prName} onChange={e => setPrName(e.target.value)} className="input" placeholder="Название" />
+            <input value={prLink} onChange={e => setPrLink(e.target.value)} className="input" placeholder="Ссылка" />
+            <input value={prLogo} onChange={e => setPrLogo(e.target.value)} className="input" placeholder="URL лого" />
+            <input value={prTitle} onChange={e => setPrTitle(e.target.value)} className="input" placeholder="Приписка" />
+            <div className="flex gap-2">{COLORS.map(c => <button key={c} type="button" onClick={() => setPrColor(c)} className={'h-8 w-8 rounded-full ' + (prColor === c ? 'ring-2 ring-white' : '')} style={{ background: c }} />)}</div>
+            <button type="button" disabled={busy || !prName.trim()} className="btn-primary w-full" onClick={() => post('/api/admin/partners', { name: prName, link: prLink, logo: prLogo, title: prTitle, color: prColor })}>Сохранить партнёра</button>
+          </div>
+          {partners.map((p: any) => (
+            <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 p-3">
+              <div className="min-w-0 flex-1">
+                <div style={{ color: p.color }} className="font-medium">{p.name}</div>
+                <div className="text-[11px] text-muted">{p.title || p.link}</div>
+              </div>
+              <button type="button" disabled={busy} onClick={() => post('/api/admin/partners?id=' + encodeURIComponent(p.id), undefined, 'DELETE')} className="text-[10px] text-red-300">удалить</button>
             </div>
           ))}
         </div>
@@ -282,19 +233,11 @@ export function AdminClient({ users, products, logs, settings, visitors }: any) 
 
       {tab === 'visitors' && (
         <div className="max-h-[70vh] space-y-2 overflow-y-auto">
-          {(visitors || []).slice(0, 200).map((v: any) => (
-            <div key={v.digitalKey || v.ip} className="rounded-xl border border-white/10 p-3 text-xs">
+          {visitors.slice(0, 200).map((v: any) => (
+            <div key={v.digitalKey || v.ip} className="rounded-2xl border border-white/10 p-3 text-xs">
               <div className="font-mono text-[10px] text-purple-300">{v.digitalKey}</div>
-              <div className="text-muted">{v.country ? flag(v.country) + ' ' : ''}{v.deviceType} · {v.os} · {v.ip}</div>
+              <div className="text-muted">{v.country ? flag(v.country) + ' ' : ''}{v.deviceType} · {v.os} · {v.ip} · {ago(v.lastSeen)}</div>
             </div>
-          ))}
-        </div>
-      )}
-
-      {tab === 'refs' && (
-        <div className="space-y-2">
-          {registered.filter((u: any) => (u.refCount || 0) > 0).map((u: any) => (
-            <div key={u.tgId} className="rounded-xl border border-white/10 p-3 text-sm">{u.nick} · {u.refCount} · {formatMoney(u.refEarned || 0)}<div className="font-mono text-[10px] text-purple-300">{u.refCode}</div></div>
           ))}
         </div>
       )}
@@ -302,15 +245,14 @@ export function AdminClient({ users, products, logs, settings, visitors }: any) 
       {tab === 'logs' && (
         <div className="space-y-3">
           <div className="flex gap-2">
-            <a href="/api/admin/logs?format=csv" className="btn-ghost text-xs">CSV</a>
-            <a href="/api/admin/logs?format=json" className="btn-ghost text-xs">JSON</a>
+            <a className="btn-ghost text-xs" href="/api/admin/logs?format=csv">CSV</a>
+            <a className="btn-ghost text-xs" href="/api/admin/logs?format=json">JSON</a>
           </div>
-          <div className="max-h-[65vh] space-y-1 overflow-y-auto rounded-2xl border border-white/10 p-2">
-            {(logs || []).map((l: any) => (
+          <div className="max-h-[65vh] overflow-y-auto rounded-2xl border border-white/10 p-2">
+            {logs.map((l: any) => (
               <div key={l.id} className="px-3 py-2 text-[11px]">
                 <span className="text-muted">{l.at ? new Date(l.at).toLocaleString() : ''}</span>
-                {' · '}
-                <span className={l.actor === 'owner' ? 'font-bold text-purple-300' : ''}>{l.actor === 'owner' ? 'Владелец' : l.actor}</span>
+                {' · '}<span className={l.actor === 'owner' ? 'font-bold text-purple-300' : ''}>{l.actor === 'owner' ? 'Владелец' : l.actor}</span>
                 {' · '}{l.action}
               </div>
             ))}
@@ -318,78 +260,104 @@ export function AdminClient({ users, products, logs, settings, visitors }: any) 
         </div>
       )}
 
-      {tab === 'broadcast' && (
-        <div className="space-y-3 rounded-2xl border border-white/10 p-4">
-          <textarea value={broadcast} onChange={e => setBroadcast(e.target.value)} className="input min-h-[100px]" />
-          <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-white/10 p-2">
-            {registered.filter((u: any) => !u.banned).map((u: any) => (
-              <label key={u.tgId} className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-xs">
-                <input type="checkbox" checked={!!selected[u.tgId]} onChange={e => setSelected(s => ({ ...s, [u.tgId]: e.target.checked }))} />
-                <span>{u.nick}</span><span className="text-muted">{u.tgId}</span>
+      {tab === 'mail' && (
+        <div className="space-y-3 rounded-3xl border border-white/10 p-4">
+          <textarea value={mail} onChange={e => setMail(e.target.value)} className="input min-h-[100px]" />
+          <div className="max-h-48 overflow-y-auto rounded-xl border border-white/10 p-2">
+            {users.filter((u: any) => !u.banned).map((u: any) => (
+              <label key={u.tgId} className="flex items-center gap-2 px-2 py-1.5 text-xs">
+                <input type="checkbox" checked={!!pick[u.tgId]} onChange={e => setPick(s => ({ ...s, [u.tgId]: e.target.checked }))} />
+                <span>{u.nick}</span>
               </label>
             ))}
           </div>
           <div className="flex gap-2">
-            <button type="button" disabled={busy || !broadcast.trim()} onClick={() => sendBroadcast(false)} className="btn-primary">Выбранным</button>
-            <button type="button" disabled={busy || !broadcast.trim()} onClick={() => sendBroadcast(true)} className="btn-ghost">Всем</button>
+            <button type="button" disabled={busy || !mail.trim()} className="btn-primary" onClick={() => post('/api/admin/broadcast', { text: mail, ids: Object.keys(pick).filter(k => pick[k]) })}>Выбранным</button>
+            <button type="button" disabled={busy || !mail.trim()} className="btn-ghost" onClick={() => post('/api/admin/broadcast', { text: mail, to: 'all' })}>Всем</button>
           </div>
         </div>
       )}
 
       {tab === 'settings' && (
-        <form onSubmit={saveSettings} className="space-y-3 rounded-2xl border border-white/10 p-4">
-          <input name="cryptoBotLink" defaultValue={settings?.cryptoBotLink || ''} className="input" placeholder="Crypto bot" />
-          <textarea name="cryptoAddresses" className="input min-h-[80px]" placeholder="Сеть|адрес|заметка" defaultValue={(settings?.cryptoAddresses || []).map((a: any) => [a.network, a.address, a.note || ''].join('|')).join('\n')} />
-          <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="bannerEnabled" defaultChecked={!!settings?.banner?.enabled} /> Баннер</label>
-          <input name="bannerText" defaultValue={settings?.banner?.text || ''} className="input" />
-          <input name="bannerLink" defaultValue={settings?.banner?.link || ''} className="input" />
-          <button type="submit" disabled={busy} className="btn-primary w-full">Сохранить</button>
-        </form>
+        <div className="space-y-3 rounded-3xl border border-white/10 p-4">
+          <input value={cryptoLink} onChange={e => setCryptoLink(e.target.value)} className="input" placeholder="Crypto bot link" />
+          <textarea value={cryptoLines} onChange={e => setCryptoLines(e.target.value)} className="input min-h-[90px]" placeholder="Сеть | адрес | заметка" />
+          <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={bannerOn} onChange={e => setBannerOn(e.target.checked)} /> Баннер</label>
+          <input value={bannerText} onChange={e => setBannerText(e.target.value)} className="input" placeholder="Текст баннера" />
+          <input value={bannerLink} onChange={e => setBannerLink(e.target.value)} className="input" placeholder="Ссылка" />
+          <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => {
+            const cryptoAddresses = cryptoLines.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+              const parts = line.split('|').map(s => s.trim());
+              return { network: parts[0] || 'CRYPTO', address: parts[1] || '', note: parts[2] || '' };
+            });
+            post('/api/admin/settings', { cryptoBotLink: cryptoLink, cryptoAddresses, banner: { enabled: bannerOn, text: bannerText, link: bannerLink } });
+          }}>Сохранить</button>
+        </div>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => setOpen(null)}>
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-purple-500/30 bg-[#0c0618] p-5" onClick={e => e.stopPropagation()}>
-            <div className="mb-4 flex items-start gap-3">
-              {open.avatar ? <img src={open.avatar} alt="" className="h-14 w-14 rounded-full object-cover" /> : <div className="flex h-14 w-14 items-center justify-center rounded-full bg-purple-500/20">{(open.nick || '?').slice(0, 2)}</div>}
+      {user && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" onClick={() => setUser(null)}>
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/25 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
+            <div className="mb-3 flex items-center gap-3">
+              {user.avatar ? <img src={user.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-500/25">{(user.nick || '?').slice(0, 2)}</div>}
               <div className="flex-1">
-                <div className="font-semibold">{open.nick}</div>
-                <div className="text-xs text-muted">ID {open.tgId}</div>
-                {open.banned && <div className="text-xs font-bold text-red-400">ЗАБАНЕН</div>}
+                <div className="font-semibold">{user.nick}</div>
+                <div className="text-xs text-muted">онлайн {ago(user.lastSeen)}</div>
               </div>
-              <button type="button" onClick={() => setOpen(null)}>✕</button>
+              <button type="button" onClick={() => setUser(null)} className="text-muted">закрыть</button>
             </div>
-            <div className="mb-4 space-y-1 rounded-xl border border-white/10 bg-black/30 p-3 font-mono text-[10px] text-purple-200/90">
-              <div>key: {open.digitalKey || '—'}</div>
-              <div>device: {open.device?.deviceType || '—'} · {open.device?.os || ''} · {open.device?.browser || ''}</div>
-              <div>geo: {open.device?.country || '—'} {open.device?.city || ''} · ip {open.device?.ip || '—'}</div>
+            <div className="mb-3 space-y-1 rounded-2xl border border-white/10 bg-black/40 p-3 font-mono text-[10px] text-purple-200/85">
+              <div>tg: {user.tgId}</div>
+              <div className="break-all">key: {user.digitalKey || '—'}</div>
+              <div>{user.device?.country ? flag(user.device.country) + ' ' : ''}{user.device?.ip || '—'}</div>
+              <div>пароль только hash — сброс ниже</div>
             </div>
             <div className="space-y-2">
-              <input value={editNick} onChange={e => setEditNick(e.target.value)} className="input" placeholder="Ник" />
-              <input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="input" placeholder="Приписка" />
-              <div className="flex flex-wrap gap-2">
-                {COLORS.map(c => (
-                  <button key={c || 'n'} type="button" onClick={() => setEditColor(c)} className={'h-7 w-7 rounded-full border ' + (editColor === c ? 'border-white' : 'border-white/20')} style={{ background: c || '#333' }} />
-                ))}
-              </div>
-              <select value={editIcon} onChange={e => setEditIcon(e.target.value)} className="input">
-                {ICONS.map(i => <option key={i.id} value={i.id}>{i.label}</option>)}
-              </select>
-              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={editCrown} onChange={e => setEditCrown(e.target.checked)} /> Корона</label>
-              <input value={editPass} onChange={e => setEditPass(e.target.value)} className="input" type="password" placeholder="Новый пароль" />
-              <button type="button" disabled={busy} onClick={saveUserPanel} className="btn-primary w-full">Сохранить</button>
+              <input value={nick} onChange={e => setNick(e.target.value)} className="input" placeholder="Ник" />
+              <input value={title} onChange={e => setTitle(e.target.value)} className="input" placeholder="Приписка" />
+              <div className="flex flex-wrap gap-2">{COLORS.map(c => <button key={c} type="button" onClick={() => setColor(c)} className={'h-8 w-8 rounded-full ' + (color === c ? 'ring-2 ring-white' : '')} style={{ background: c }} />)}</div>
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={crown} onChange={e => setCrown(e.target.checked)} /> Корона</label>
+              <input value={pass} onChange={e => setPass(e.target.value)} type="password" className="input" placeholder="Новый пароль" />
+              <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => post('/api/admin/user', { tgId: user.tgId, nick, role: { title, color, crown }, password: pass || undefined })}>Сохранить</button>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => adjustBalance(open.tgId, 5)} className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-300">+$5</button>
-              <button type="button" disabled={busy} onClick={() => adjustBalance(open.tgId, 10)} className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-300">+$10</button>
-              <button type="button" disabled={busy} onClick={() => adjustBalance(open.tgId, 25)} className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-300">+$25</button>
-              <button type="button" disabled={busy} onClick={() => adjustBalance(open.tgId, -(Number(customDelta) || 5))} className="rounded-lg bg-red-500/15 px-3 py-1.5 text-xs text-red-300">−</button>
-              <input value={customDelta} onChange={e => setCustomDelta(e.target.value)} className="input !w-20 !py-1 text-xs" />
-              {!open.banned ? (
-                <button type="button" disabled={busy} onClick={() => banUser(open.tgId, true, open.digitalKey)} className="rounded-lg bg-red-600/30 px-3 py-1.5 text-xs text-red-200">Бан</button>
-              ) : (
-                <button type="button" disabled={busy} onClick={() => banUser(open.tgId, false)} className="rounded-lg bg-emerald-600/30 px-3 py-1.5 text-xs text-emerald-200">Разбан</button>
-              )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[5, 10, 25].map(n => <button key={n} type="button" disabled={busy} onClick={() => post('/api/admin/balance', { tgId: user.tgId, delta: n, note })} className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs text-emerald-300">+${n}</button>)}
+              <button type="button" disabled={busy} onClick={() => post('/api/admin/balance', { tgId: user.tgId, delta: -(Number(delta) || 5), note })} className="rounded-xl bg-red-500/15 px-3 py-2 text-xs text-red-300">снять</button>
+            </div>
+            <input value={note} onChange={e => setNote(e.target.value)} className="input mt-2" placeholder="Коммент к балансу" />
+            <input value={banReason} onChange={e => setBanReason(e.target.value)} className="input mt-2" placeholder="Причина бана" />
+            {!user.banned ? (
+              <button type="button" disabled={busy} className="mt-2 w-full rounded-xl bg-red-600/25 py-2.5 text-sm text-red-200" onClick={() => post('/api/admin/ban', { tgId: user.tgId, banned: true, reason: banReason, digitalKey: user.digitalKey })}>Забанить</button>
+            ) : (
+              <button type="button" disabled={busy} className="mt-2 w-full rounded-xl bg-emerald-600/25 py-2.5 text-sm text-emerald-200" onClick={() => post('/api/admin/ban', { tgId: user.tgId, banned: false })}>Разбанить</button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {editP !== null && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" onClick={() => setEditP(null)}>
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/25 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
+            <p className="mb-3 font-medium">{editP?.id ? 'Редактировать' : 'Новый товар'}</p>
+            <div className="space-y-2">
+              <input value={pTitle} onChange={e => setPTitle(e.target.value)} className="input" placeholder="Название" />
+              <textarea value={pDesc} onChange={e => setPDesc(e.target.value)} className="input min-h-[60px]" placeholder="Описание" />
+              <input value={pPrice} onChange={e => setPPrice(e.target.value)} className="input" placeholder="Цена" />
+              <input value={pCat} onChange={e => setPCat(e.target.value)} className="input" placeholder="Категория" />
+              <select value={pStock} onChange={e => setPStock(e.target.value)} className="input">
+                <option value="in_stock">В наличии</option>
+                <option value="preorder">Под заказ</option>
+                <option value="out">Нет</option>
+              </select>
+              <textarea value={pImg} onChange={e => setPImg(e.target.value)} className="input min-h-[50px]" placeholder="URL картинок" />
+              <input value={pReview} onChange={e => setPReview(e.target.value)} className="input" placeholder="Обзор" />
+              <input value={pNotify} onChange={e => setPNotify(e.target.value)} className="input" placeholder="TG ID уведа" />
+              <input value={pSeller} onChange={e => setPSeller(e.target.value)} className="input" placeholder="By" />
+              <textarea value={pInst} onChange={e => setPInst(e.target.value)} className="input min-h-[60px]" placeholder="Инструкция" />
+              <button type="button" disabled={busy || !pTitle.trim()} className="btn-primary w-full" onClick={() => {
+                const images = pImg.split('\n').map(s => s.trim()).filter(Boolean);
+                post('/api/admin/products', { id: editP?.id, title: pTitle, description: pDesc, price: Number(pPrice) || 0, category: pCat, stockStatus: pStock, images, image: images[0] || '', reviewUrl: pReview, notifyTgId: pNotify, sellerNick: pSeller, instruction: pInst, enabled: true });
+              }}>Сохранить</button>
             </div>
           </div>
         </div>
