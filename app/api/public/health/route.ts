@@ -1,39 +1,28 @@
 import { NextResponse } from 'next/server';
-import { hasRedis, redis } from '@/lib/redis';
+import { hasRedis, redisEnvDebug, redisPing } from '@/lib/redis';
 import { botToken, getBotUsername } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const redisConfigured = hasRedis();
-  let redisOk = false;
-  if (redisConfigured) {
-    try {
-      const pong = await redis('ping');
-      redisOk = pong === 'PONG' || pong === 'pong' || pong === true;
-      if (!redisOk) {
-        await redis('set', 'health_probe', '1', 'EX', '10');
-        const v = await redis('get', 'health_probe');
-        redisOk = v === '1' || v === 1;
-      }
-    } catch {
-      redisOk = false;
-    }
+  const env = redisEnvDebug();
+  let ping = { ok: false as boolean, reason?: string };
+  try {
+    ping = await redisPing();
+  } catch {
+    ping = { ok: false, reason: 'exception' };
   }
-
-  const botConfigured = !!botToken();
-  let botUser: string | null = null;
-  if (botConfigured) {
-    botUser = await getBotUsername();
-  }
-
+  const bot = !!botToken();
+  let username: string | null = null;
+  try {
+    username = await getBotUsername();
+  } catch {}
   return NextResponse.json({
-    ok: redisOk && botConfigured,
-    redisConfigured,
-    redisOk,
-    botConfigured,
-    botUser: botUser || null,
-    sessionSecret: !!process.env.SESSION_SECRET,
-    adminId: !!process.env.TELEGRAM_ADMIN_ID
+    redisEnv: env,
+    redisOk: ping.ok,
+    redisReason: ping.reason || null,
+    botToken: bot,
+    botUsername: username
   });
 }
