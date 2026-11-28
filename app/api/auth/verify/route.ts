@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLoginChallenge, clearLoginChallenge, getUser, saveUser, addLog, hasRedis } from '@/lib/store';
+import { getLoginChallenge, clearLoginChallenge, getUser, saveUser, addLog, hasRedis, getUserByRef } from '@/lib/store';
 import { createSession, createAdminSession, adminTgId } from '@/lib/auth';
 import { isPasswordAllowed, hashPassword, verifyPassword } from '@/lib/password';
 import { rateLimit } from '@/lib/ratelimit';
@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
     const code = String(body.code || '').replace(/\D/g, '');
     const password = String(body.password || '');
     const mode = body.mode === 'register' ? 'register' : 'login';
+    const refCode = String(body.ref || body.refCode || '').trim();
 
     if (!tgId || !code) {
       return NextResponse.json({ error: 'invalid', message: 'Введи ID и код' }, { status: 400 });
@@ -33,17 +34,14 @@ export async function POST(req: NextRequest) {
 
     let user = await getUser(tgId);
     if (user?.banned) {
-      return NextResponse.json({
-        error: 'banned',
-        message: user.banReason || 'Аккаунт заблокирован'
-      }, { status: 403 });
+      return NextResponse.json({ error: 'banned', message: user.banReason || 'Аккаунт заблокирован' }, { status: 403 });
     }
 
     if (mode === 'login') {
-      if (!user || !(user as any).secretHash) {
+      if (!user || !user.secretHash) {
         return NextResponse.json({ error: 'not_registered', message: 'Аккаунта нет', redirect: 'register' }, { status: 404 });
       }
-      const ok = await verifyPassword(password, (user as any).secretHash);
+      const ok = await verifyPassword(password, user.secretHash);
       if (!ok) {
         return NextResponse.json({ error: 'bad_password', message: 'Неверный пароль' }, { status: 401 });
       }
@@ -64,9 +62,18 @@ export async function POST(req: NextRequest) {
           createdAt: Date.now(),
           lastSeen: Date.now()
         };
+        if (refCode) {
+          const referrer = await getUserByRef(refCode);
+          if (referrer && referrer.tgId !== tgId) {
+            user.referredBy = referrer.tgId;
+            referrer.refCount = (referrer.refCount || 0) + 1;
+            await saveUser(referrer);
+            await addLog({ actor: 'system', action: 'ref_register', meta: { newUser: tgId, by: referrer.tgId, code: refCode } });
+          }
+        }
       }
-      (user as any).secretHash = hash;
-      (user as any).needsPassword = false;
+      user.secretHash = hash;
+      user.needsPassword = false;
       user.lastSeen = Date.now();
       await saveUser(user);
     }
