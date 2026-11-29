@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await requireUser();
     const rl = await rateLimit('wd:' + session.tgId, 3, 300);
-    if (!rl.ok) return NextResponse.json({ error: 'rate' }, { status: 429 });
+    if (!rl) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const body = await req.json();
     const amount = Number(body.amount);
     const kind = body.kind === 'deposit' ? 'deposit' : 'balance';
