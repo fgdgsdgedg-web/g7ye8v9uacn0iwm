@@ -85,11 +85,18 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
     }
   }
 
-  const [totp, setTotp] = useState('');
+  const [totpSecret, setTotpSecret] = useState('');
+  const [totpCode, setTotpCode] = useState('');
   async function setup2fa() {
-    const r = await fetch('/api/user/2fa', { method: 'POST' });
+    const r = await fetch('/api/user/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const j = await r.json();
-    if (j.secret) alert('Секрет: ' + j.secret + '\nДобавь в приложение и введи код');
+    if (j.secret) setTotpSecret(j.secret);
+  }
+  async function confirm2fa() {
+    const r = await fetch('/api/user/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: totpCode }) });
+    const j = await r.json();
+    if (j.enabled) { alert('2FA включена'); setTotpSecret(''); }
+    else alert(j.error || 'Ошибка');
   }
   return (
     <div className="mx-auto max-w-lg space-y-5">
@@ -131,7 +138,16 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
             Приглашено {user.refCount || 0} · заработано {formatMoney(user.refEarned || 0)}
           </p>
         <div className="mt-4">
-                      <button type="button" className="btn-ghost text-xs" onClick={setup2fa}>Настроить 2FA</button>
+                      <div className="mt-4 space-y-2">
+              <button type="button" className="btn-ghost text-xs" onClick={setup2fa}>Настроить 2FA</button>
+              {totpSecret && (
+                <div className="space-y-2">
+                  <p className="text-xs break-all">Секрет: {totpSecret}</p>
+                  <input value={totpCode} onChange={e => setTotpCode(e.target.value)} className="input" placeholder="Код из приложения" />
+                  <button type="button" className="btn-primary text-xs" onClick={confirm2fa}>Подтвердить</button>
+                </div>
+              )}
+            </div>
                     </div>
                   </div>
       )}

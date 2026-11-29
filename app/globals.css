@@ -462,19 +462,3 @@ header, .header, nav, .admin-nav-scroll {
   border-color: var(--border) !important;
 }
 
-/* Comic style */
-html[data-style='comic'] .island,
-html[data-style='comic'] .btn-primary,
-html[data-style='comic'] .btn-ghost,
-html[data-style='comic'] .rounded-2xl,
-html[data-style='comic'] .rounded-3xl,
-html[data-style='comic'] .rounded-full {
-  border-radius: 4px !important;
-  border-width: 3px !important;
-  box-shadow: 4px 4px 0 var(--accent) !important;
-}
-html[data-style='comic'] button {
-  border-radius: 4px !important;
-  font-weight: 700 !important;
-}
-
