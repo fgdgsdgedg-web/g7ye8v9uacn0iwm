@@ -386,6 +386,8 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 )}
 
 {tab === 'auctions' && (
+  <div className="space-y-4">
+    <button type="button" className="btn-primary" onClick={() => setEditP({ __auction: true })}>+ Новый аукцион</button>
     <div className="space-y-2">
       {auctions.map(a => (
         <div key={a.id} className="flex items-center justify-between rounded-xl border border-[var(--border)] p-3">
@@ -395,15 +397,14 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           </div>
           <div className="flex gap-2">
             <button type="button" className="btn-ghost text-xs" onClick={() => setEditP({ ...a, __auction: true })}>Изменить</button>
-            <button type="button" className="btn-ghost text-xs text-red-300" onClick={() => post('/api/admin/auctions?id=' + a.id, null, 'DELETE')}>Удалить</button>
+            <button type="button" className="btn-ghost text-xs text-red-300" onClick={async () => {
+              await fetch('/api/admin/auctions?id=' + a.id, { method: 'DELETE' });
+              setAuctions(prev => prev.filter(x => x.id !== a.id));
+            }}>Удалить</button>
           </div>
         </div>
       ))}
-
-  <div className="space-y-4">
-    
-    <button type="button" className="btn-primary" onClick={() => setEditP({ __auction: true })}>+ Новый аукцион</button>
-    
+    </div>
   </div>
 )}
 
