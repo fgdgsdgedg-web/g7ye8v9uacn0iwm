@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { VerifyBadge } from './VerifyBadge';
 
 export function ProfileCard({
   nick,
@@ -75,6 +76,7 @@ export function ProfileCard({
 
   const half = tgId ? tgId.slice(0, 3) + '•••' + tgId.slice(-2) : '—';
   const color = role?.color;
+  const verified = (role?.icons || []).includes('check') || (role?.icons || []).includes('verified');
 
   return (
     <div
@@ -93,8 +95,9 @@ export function ProfileCard({
           <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/55 text-[10px] opacity-0 transition group-hover:opacity-100">сменить</span>
         </button>
         <div className="min-w-0 flex-1">
-          <div className={'truncate text-lg font-semibold ' + (role?.glow || role?.crown ? 'nick-glow' : '')} style={{ color }}>
+          <div className={'flex items-center gap-1.5 truncate text-lg font-semibold ' + (role?.glow || role?.crown ? 'nick-glow' : '')} style={{ color }}>
             {role?.crown ? '◆ ' : ''}{nick}
+            {verified && <VerifyBadge size={16} />}
           </div>
           {role?.title && <div className="text-xs text-purple-300">{role.title}</div>}
           <div className="mt-1 text-[11px] text-muted">ID {half}</div>
