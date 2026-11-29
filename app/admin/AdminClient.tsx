@@ -414,7 +414,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
             cryptoBotLink: cryptoLink,
             refPercent: Number(refPercent) || 10,
             messages: { balanceAdd: msgAdd, balanceSub: msgSub, ban: msgBan, broadcast: msgBroadcast },
-            requiredChannels: requiredChannels.split('\n').map(s => s.trim()).filter(Boolean),
+            requiredChannels: requiredChannels.split('\n').map((s: string) => s.trim()).filter(Boolean),
             statsChatId,
             verifyPrice: Number(verifyPrice) || 0
           })}>Сохранить</button>
