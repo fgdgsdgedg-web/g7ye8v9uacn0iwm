@@ -11,6 +11,7 @@ export async function GET() {
     theme: s.theme || 'default',
     banner: s.banner,
     refPercent: s.refPercent ?? 10,
-    maintenance: s.maintenance || { enabled: false, title: '', body: '' }
+    maintenance: s.maintenance || { enabled: false, title: '', body: '' },
+    particles: (s as any).particles !== false
   });
 }

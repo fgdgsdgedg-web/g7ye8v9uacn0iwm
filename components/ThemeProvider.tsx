@@ -13,6 +13,7 @@ export function ThemeProvider() {
         const theme = j.theme || 'default';
         document.documentElement.setAttribute('data-theme', theme);
         document.body.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-particles', j.particles === false ? 'off' : 'on');
         if (j.siteTitle) document.title = j.siteTitle;
       } catch {}
     }
