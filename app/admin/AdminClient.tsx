@@ -102,7 +102,12 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [bannerLink, setBannerLink] = useState(settings?.banner?.link || '');
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || 'Furry Market');
   const [logo, setLogo] = useState(settings?.logo || '');
-  const [theme, setTheme] = useState(settings?.theme || 'default'); // furros available
+  const [theme, setTheme] = useState(settings?.theme || 'default');
+  function previewTheme(t: string) {
+    document.documentElement.setAttribute('data-theme', t);
+    document.body.setAttribute('data-theme', t);
+    setMsg('Превью: ' + t);
+  } // furros available
   const [style, setStyle] = useState(settings?.style || 'soft');
   const [particles, setParticles] = useState(settings?.particles !== false);
   const [bgMode, setBgMode] = useState(settings?.bgMode || 'blobs');
@@ -396,7 +401,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
           <div className="space-y-2">
             <p className="text-[11px] uppercase text-muted">Тема / стиль</p>
-            <select value={theme} onChange={e => setTheme(e.target.value)} className="input">
+            <select value={theme} onChange={e => { setTheme(e.target.value); previewTheme(e.target.value); }} onChange={e => setTheme(e.target.value)} className="input">
               <option value="default">Фиолет</option>
               <option value="newyear">Новый год</option>
               <option value="halloween">Хеллоуин</option>
