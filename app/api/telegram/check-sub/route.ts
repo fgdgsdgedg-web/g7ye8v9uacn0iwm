@@ -8,6 +8,8 @@ export const runtime = 'nodejs';
 function normalizeChatId(input: string): string {
   const s = String(input || '').trim();
   if (!s) return '';
+  // invite link t.me/+xxx — can't check directly, skip
+  if (/t\.me\/\+/.test(s)) return '';
   // full URL → username
   const m = s.match(/(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([a-zA-Z0-9_]+)/i);
   if (m) return '@' + m[1];
@@ -39,6 +41,10 @@ async function isMember(botToken: string, chatId: string, userId: string): Promi
 export async function GET() {
   try {
     const session = await requireUser();
+    const adminId = String(process.env.TELEGRAM_ADMIN_ID || '');
+    if (adminId && session.tgId === adminId) {
+      return NextResponse.json({ subscribed: true, missing: [], channels: [] });
+    }
     const sett = (await getSettings()) as any;
     const channels: string[] = Array.isArray(sett.requiredChannels) ? sett.requiredChannels : [];
     if (channels.length === 0) {
