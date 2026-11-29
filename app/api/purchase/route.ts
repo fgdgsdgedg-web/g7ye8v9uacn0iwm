@@ -1,85 +1,88 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
-import { getUser, saveUser, getProduct, recordPurchase, addLog } from '@/lib/store';
+import {
+  getUser,
+  getProduct,
+  updateBalance,
+  recordPurchase,
+  applyPromo,
+  addLog,
+  getSettings
+} from '@/lib/store';
 import { sendTelegram } from '@/lib/telegram';
-import { rateLimit } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
     const session = await requireUser();
-    if (!rateLimit('buy:' + session.tgId, 15, 60_000)) {
-      return NextResponse.json({ error: 'rate', message: 'Помедленнее' }, { status: 429 });
-    }
-
     const body = await req.json();
     const productId = String(body.productId || '');
-    if (!productId) return NextResponse.json({ error: 'no_product' }, { status: 400 });
+    const promoCode = String(body.promo || body.promoCode || '').trim();
 
     const user = await getUser(session.tgId);
-    if (!user) return NextResponse.json({ error: 'no_user' }, { status: 404 });
+    if (!user) return NextResponse.json({ error: 'nf' }, { status: 404 });
     if (user.banned) {
       return NextResponse.json({ error: 'banned', message: user.banReason || 'Бан' }, { status: 403 });
     }
 
     const product = await getProduct(productId);
     if (!product || !product.enabled) {
-      return NextResponse.json({ error: 'not_found' }, { status: 404 });
-    }
-    if ((product as any).stockStatus === 'out') {
-      return NextResponse.json({ error: 'out_of_stock', message: 'Нет в наличии' }, { status: 400 });
+      return NextResponse.json({ error: 'product', message: 'Товар недоступен' }, { status: 404 });
     }
 
-    const price = Number(product.price) || 0;
+    let price = Number(product.price) || 0;
+    if (product.discountPercent) {
+      price = +(price * (1 - product.discountPercent / 100)).toFixed(2);
+    }
+
+    if (promoCode) {
+      const pr = await applyPromo(promoCode);
+      if (pr.ok && pr.percent) {
+        // if promo tied to product
+        const promos = await (await import('@/lib/store')).getPromos();
+        const p = promos[promoCode.toLowerCase()];
+        if (!p?.productId || p.productId === productId) {
+          price = +(price * (1 - (pr.percent || 0) / 100)).toFixed(2);
+        }
+      } else if (!pr.ok) {
+        return NextResponse.json({ error: 'promo', message: 'Промокод недействителен' }, { status: 400 });
+      }
+    }
+
     if (price > 0 && user.balance < price) {
-      return NextResponse.json({
-        error: 'insufficient',
-        message: 'Недостаточно средств на балансе. Напиши @NightWave_Coder для пополнения.'
-      }, { status: 402 });
+      return NextResponse.json({ error: 'balance', message: 'Недостаточно средств' }, { status: 400 });
     }
 
     if (price > 0) {
-      user.balance = +(user.balance - price).toFixed(2);
-      await saveUser(user);
+      await updateBalance(session.tgId, -price, session.tgId);
     }
 
     const order = await recordPurchase(session.tgId, productId, price);
 
-    // notify seller / custom notify target (no IP)
-    const notifyTo = String((product as any).notifyTgId || (product as any).sellerTgId || '').replace(/\D/g, '');
-    if (notifyTo) {
+    if (product.notifyTgId) {
       await sendTelegram(
-        notifyTo,
-        '🛒 <b>Покупка товара</b>\n\n' +
-          'Товар: <b>' + product.title + '</b>\n' +
-          'Покупатель: ' + (user.nick || session.nick) + ' (id …' + session.tgId.slice(-4) + ')\n' +
-          'Сумма: ' + (price <= 0 ? 'бесплатно' : '$' + price) + '\n' +
-          'Время: ' + new Date().toLocaleString('ru-RU')
+        product.notifyTgId,
+        `Покупка: ${product.title}\nПокупатель: ${user.nick} (${session.tgId})\nЦена: $${price}`
       );
     }
 
-    // buyer gets instruction
-    await sendTelegram(
-      session.tgId,
-      '✅ <b>Покупка успешна</b>\n\n' +
-        product.title + '\n\n' +
-        (product.instruction || 'Спасибо за покупку!')
-    );
+    const sett = await getSettings();
+    // optional owner notify via crypto settings ignore
 
     await addLog({
       actor: session.tgId,
       action: 'purchase',
-      meta: { productId, price, orderId: order.id }
+      meta: { productId, price, promo: promoCode || null, orderId: order.id }
     });
 
     return NextResponse.json({
       ok: true,
-      balance: user.balance,
-      instruction: product.instruction || '',
-      orderId: order.id
+      order,
+      instruction: product.instruction,
+      title: product.title
     });
   } catch {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'auth' }, { status: 401 });
   }
 }

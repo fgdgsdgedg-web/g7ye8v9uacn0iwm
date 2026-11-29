@@ -13,12 +13,16 @@ export function BanGuard() {
         const r = await fetch('/api/me', { cache: 'no-store' });
         const j = await r.json();
         if (!alive) return;
-        if (j.banned) setReason(j.banReason || 'Заблокирован');
-        else setReason(null);
+        // API returns { user: { banned, banReason } } — NOT top-level banned
+        if (j.user?.banned || j.banned) {
+          setReason(j.user?.banReason || j.banReason || 'Заблокирован');
+        } else {
+          setReason(null);
+        }
       } catch {}
     }
     tick();
-    const id = setInterval(tick, 5000);
+    const id = setInterval(tick, 4000);
     return () => {
       alive = false;
       clearInterval(id);

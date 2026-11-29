@@ -9,33 +9,67 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ user: null });
+  if (!session) return NextResponse.json({ user: null, banned: false });
 
   let user = await getUser(session.tgId);
   const adminId = String(adminTgId() || process.env.TELEGRAM_ADMIN_ID || '');
 
-  // owner can never stay banned
-  if (user && adminId && user.tgId === adminId && user.banned) {
-    user.banned = false;
-    user.banReason = undefined;
-    await saveUser(user);
-    await redis('srem', 'banned_tg', user.tgId);
-    if (user.digitalKey) await redis('srem', 'banned_keys', user.digitalKey);
+  // owner never stays banned
+  if (user && adminId && user.tgId === adminId) {
+    if (user.banned) {
+      user.banned = false;
+      user.banReason = undefined;
+      await saveUser(user);
+      await redis('srem', 'banned_tg', user.tgId);
+      if (user.digitalKey) await redis('srem', 'banned_keys', user.digitalKey);
+    }
+  }
+
+  // also check redis ban sets (hardware / key)
+  let keyBanned = false;
+  if (user?.digitalKey) {
+    const m = await redis('sismember', 'banned_keys', user.digitalKey);
+    keyBanned = m === 1 || m === true || String(m) === '1';
+  }
+  const tgBanned = await redis('sismember', 'banned_tg', session.tgId);
+  const setBanned = tgBanned === 1 || tgBanned === true || String(tgBanned) === '1';
+
+  if (user && (user.banned || keyBanned || setBanned) && !(adminId && user.tgId === adminId)) {
+    if (!user.banned) {
+      user.banned = true;
+      user.banReason = user.banReason || 'Бан (ключ/устройство)';
+      await saveUser(user);
+    }
+    return NextResponse.json({
+      banned: true,
+      banReason: user.banReason || 'Заблокирован',
+      user: {
+        tgId: user.tgId,
+        nick: user.nick,
+        banned: true,
+        banReason: user.banReason || 'Заблокирован',
+        balance: user.balance,
+        deposit: user.deposit
+      }
+    });
   }
 
   if (!user) {
     return NextResponse.json({
+      banned: false,
       user: {
         tgId: session.tgId,
         nick: session.nick,
         avatar: session.avatar,
         balance: 0,
-        deposit: 0
+        deposit: 0,
+        banned: false
       }
     });
   }
 
   return NextResponse.json({
+    banned: false,
     user: {
       tgId: user.tgId,
       nick: user.nick,
@@ -43,8 +77,8 @@ export async function GET() {
       balance: user.balance,
       deposit: user.deposit,
       role: user.role,
-      banned: !!user.banned,
-      banReason: user.banReason,
+      banned: false,
+      banReason: undefined,
       hideFromTop: !!user.hideFromTop,
       refCode: user.refCode,
       refCount: user.refCount,

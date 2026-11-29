@@ -17,11 +17,7 @@ export function ThemeFx() {
       attributes: true,
       attributeFilter: ['data-theme', 'data-particles']
     });
-    const id = setInterval(read, 4000);
-    return () => {
-      obs.disconnect();
-      clearInterval(id);
-    };
+    return () => obs.disconnect();
   }, []);
 
   if (!particles) return null;
@@ -29,17 +25,17 @@ export function ThemeFx() {
   if (theme === 'newyear') {
     return (
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
-        {Array.from({ length: 56 }).map((_, i) => (
+        {Array.from({ length: 50 }).map((_, i) => (
           <span
             key={i}
             className="fx-snow"
             style={{
-              left: ((i * 17) % 100) + '%',
-              width: 2 + (i % 5) + 'px',
-              height: 2 + (i % 5) + 'px',
-              animationDelay: (i % 10) + 's',
-              animationDuration: 4 + (i % 9) + 's',
-              opacity: 0.3 + (i % 5) * 0.12
+              left: ((i * 17 + 3) % 100) + '%',
+              width: 2 + (i % 4) + 'px',
+              height: 2 + (i % 4) + 'px',
+              animationDelay: ((i * 0.37) % 8) + 's',
+              animationDuration: 5 + (i % 7) + 's',
+              opacity: 0.25 + (i % 5) * 0.1
             }}
           />
         ))}
@@ -48,30 +44,37 @@ export function ThemeFx() {
   }
 
   if (theme === 'halloween') {
+    // scatter randomly — NOT in a row
     return (
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
-        {Array.from({ length: 18 }).map((_, i) => (
+        {Array.from({ length: 16 }).map((_, i) => {
+          const left = (i * 37 + 11) % 88;
+          const bottom = (i * 23 + 7) % 70;
+          return (
+            <span
+              key={i}
+              className="fx-pumpkin-shape"
+              style={{
+                left: left + '%',
+                bottom: bottom + '%',
+                transform: `scale(${0.6 + (i % 5) * 0.15}) rotate(${(i * 17) % 40 - 20}deg)`,
+                animationDelay: ((i * 0.5) % 4) + 's',
+                opacity: 0.2 + (i % 4) * 0.08
+              }}
+            />
+          );
+        })}
+        {Array.from({ length: 10 }).map((_, i) => (
           <span
             key={'o' + i}
             className="fx-orb"
             style={{
-              left: ((i * 23 + 5) % 90) + '%',
-              bottom: ((i * 13) % 50) + '%',
-              width: 12 + (i % 18) + 'px',
-              height: 12 + (i % 18) + 'px',
+              left: ((i * 29 + 5) % 90) + '%',
+              bottom: ((i * 19 + 10) % 55) + '%',
+              width: 8 + (i % 12) + 'px',
+              height: 8 + (i % 12) + 'px',
               animationDelay: (i % 5) + 's',
-              background: i % 3 === 0 ? 'rgba(255,140,0,0.4)' : 'rgba(180,40,0,0.3)'
-            }}
-          />
-        ))}
-        {Array.from({ length: 8 }).map((_, i) => (
-          <span
-            key={'p' + i}
-            className="fx-pumpkin-shape"
-            style={{
-              left: ((i * 31 + 10) % 85) + '%',
-              bottom: ((i * 17) % 35) + '%',
-              animationDelay: (i % 4) + 's'
+              background: 'rgba(255,120,0,0.3)'
             }}
           />
         ))}
@@ -81,7 +84,7 @@ export function ThemeFx() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
-      {Array.from({ length: 24 }).map((_, i) => (
+      {Array.from({ length: 22 }).map((_, i) => (
         <span
           key={i}
           className="fx-dust"
@@ -89,7 +92,7 @@ export function ThemeFx() {
             left: ((i * 19) % 100) + '%',
             top: ((i * 31) % 100) + '%',
             animationDelay: (i % 7) + 's',
-            animationDuration: 10 + (i % 6) + 's'
+            animationDuration: 9 + (i % 5) + 's'
           }}
         />
       ))}
