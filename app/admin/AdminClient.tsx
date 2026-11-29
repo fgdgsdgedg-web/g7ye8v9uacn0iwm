@@ -102,7 +102,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [bannerLink, setBannerLink] = useState(settings?.banner?.link || '');
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || 'Furry Market');
   const [logo, setLogo] = useState(settings?.logo || '');
-  const [theme, setTheme] = useState(settings?.theme || 'default');
+  const [theme, setTheme] = useState(settings?.theme || 'default'); // furros available
   const [style, setStyle] = useState(settings?.style || 'soft');
   const [particles, setParticles] = useState(settings?.particles !== false);
   const [bgMode, setBgMode] = useState(settings?.bgMode || 'blobs');
@@ -405,7 +405,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
               <option value="glass">Glass</option>
               <option value="modern">Modern</option>
               <option value="brown">Brown</option>
-              <option value="femboy">Femboy</option>
+              <option value="femboy">Femboy</option><option value="furros">Furros</option>
             </select>
             <select value={style} onChange={e => setStyle(e.target.value)} className="input">
               <option value="soft">Мягкий UI</option>
