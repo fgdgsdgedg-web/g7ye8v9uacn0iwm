@@ -102,7 +102,9 @@ export function ProfileCard({
           {role?.title && <div className="text-xs text-purple-300">{role.title}</div>}
           <div className="mt-1 text-[11px] text-muted">ID {tgId}</div>
           <div className="mt-1 text-sm text-purple-100">{balance} · деп {deposit}</div>
-            <input id="depInput" type="number" className="input mt-2 w-full" placeholder="Сумма $" /><button type="button" className="btn-ghost mt-2 text-xs" onClick={async () => {
+            <div className="mt-2 flex gap-2">
+              <input id="depInput" type="number" className="input flex-1" placeholder="Сумма $" min="1" />
+            </div><button type="button" className="btn-ghost mt-2 text-xs" onClick={async () => {
           const el = document.getElementById('depInput') as HTMLInputElement;
           const amt = Number(el?.value);
           if (!amt || amt < 1) return alert('Введи сумму');
