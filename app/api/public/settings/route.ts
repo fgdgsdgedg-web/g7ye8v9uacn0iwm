@@ -10,6 +10,7 @@ export async function GET() {
     siteTitle: s.siteTitle || 'Furry Market',
     theme: s.theme || 'default',
     banner: s.banner,
-    refPercent: s.refPercent ?? 10
+    refPercent: s.refPercent ?? 10,
+    maintenance: s.maintenance || { enabled: false, title: '', body: '' }
   });
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { listUsers, addLog } from '@/lib/store';
+import { listUsers, addLog, getSettings } from '@/lib/store';
 import { sendTelegram } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
@@ -11,6 +11,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const text = String(body.text || '').trim().slice(0, 3500);
     if (!text) return NextResponse.json({ error: 'empty' }, { status: 400 });
+
+    const sett = await getSettings();
+    const tpl = sett.messages?.broadcast || '📢 <b>Сообщение от администрации</b>\n\n{text}';
+    const finalText = tpl.replace('{text}', text);
 
     let targets: string[] = [];
     if (Array.isArray(body.ids) && body.ids.length) {
@@ -24,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     let sent = 0;
     for (const tgId of targets) {
-      const r = await sendTelegram(tgId, '📢 <b>Сообщение от администрации</b>\n\n' + text);
+      const r = await sendTelegram(tgId, finalText);
       if (r && r.ok !== false) sent++;
     }
 

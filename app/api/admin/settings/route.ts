@@ -25,10 +25,11 @@ export async function POST(req: NextRequest) {
       banner: body.banner ? { ...current.banner, ...body.banner } : current.banner,
       ad: body.ad ? { ...current.ad, ...body.ad } : current.ad,
       messages: body.messages ? { ...current.messages, ...body.messages } : current.messages,
+      maintenance: body.maintenance ? { ...current.maintenance, ...body.maintenance } : current.maintenance,
       refPercent: body.refPercent != null ? Number(body.refPercent) : current.refPercent,
       siteTitle: body.siteTitle != null ? String(body.siteTitle).slice(0, 64) : current.siteTitle,
       theme: body.theme || current.theme,
-      refBonusText: body.refBonusText != null ? String(body.refBonusText).slice(0, 500) : current.refBonusText
+      supportNick: body.supportNick != null ? String(body.supportNick).slice(0, 32) : current.supportNick
     };
     await saveSettings(next as any);
     await addLog({ actor: 'owner', action: 'settings_save', meta: { keys: Object.keys(body) } });

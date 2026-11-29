@@ -22,9 +22,12 @@ export async function POST(req: NextRequest) {
     const id = body.id || generateId('pr');
     const item = {
       id,
-      name: String(body.name || '').slice(0, 64),
+      name: String(body.name || body.partnerName || '').slice(0, 64),
+      partnerName: String(body.partnerName || body.name || '').slice(0, 64),
+      ownerName: String(body.ownerName || '').slice(0, 64),
       link: String(body.link || '').slice(0, 300),
       logo: String(body.logo || '').slice(0, 500),
+      ownerLogo: String(body.ownerLogo || '').slice(0, 500),
       color: String(body.color || '#a78bfa').slice(0, 20),
       title: String(body.title || '').slice(0, 40),
       order: Number(body.order) || list.length
@@ -35,7 +38,8 @@ export async function POST(req: NextRequest) {
     await savePartners(list);
     await addLog({ actor: 'owner', action: 'partner_save', meta: { id } });
     return NextResponse.json({ ok: true, partners: list });
-  } catch {
+  } catch (e) {
+    console.error(e);
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 }
