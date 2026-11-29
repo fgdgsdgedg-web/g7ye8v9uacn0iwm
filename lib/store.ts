@@ -75,7 +75,10 @@ export type SiteSettings = {
     ban?: string;
     unban?: string;
     loginKey?: string;
+    broadcast?: string;
   };
+  maintenance?: { enabled: boolean; title: string; body: string };
+  supportNick?: string;
 };
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -91,8 +94,11 @@ const DEFAULT_SETTINGS: SiteSettings = {
     balanceUpdate: '💎 <b>Баланс обновлён</b>\n\nROOT изменил баланс: <b>{delta} USD</b>\nТекущий: <b>${balance}</b>\n{note}',
     ban: '⛔ <b>Блокировка</b>\n\n{reason}',
     unban: '✅ Блокировка снята.',
-    loginKey: '🔐 <b>{mode} · {title}</b>\n\nКлюч:\n<code>{key}</code>\n\nСкопируй и вставь на сайте.\nБот: @{bot}\nДействует 5 минут.'
-  }
+    loginKey: '🔐 <b>{mode} · {title}</b>\n\nКлюч:\n<code>{key}</code>\n\nСкопируй и вставь на сайте.\nБот: @{bot}\nДействует 5 минут.',
+    broadcast: '📢 <b>Сообщение от администрации</b>\n\n{text}'
+  },
+  maintenance: { enabled: false, title: 'Технические работы', body: 'Сайт временно недоступен.' },
+  supportNick: 'Support'
 };
 
 function parseVal(v: any): any | null {
@@ -330,6 +336,61 @@ export async function getPartners(): Promise<any[]> {
 
 export async function savePartners(list: any[]) {
   await redis('set', 'partners', JSON.stringify(list));
+}
+
+export type Ticket = {
+  id: string;
+  tgId: string;
+  nick: string;
+  status: 'open' | 'closed' | 'paused';
+  subject: string;
+  messages: { from: 'user' | 'support'; text: string; at: number; name?: string }[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Withdrawal = {
+  id: string;
+  tgId: string;
+  nick: string;
+  amount: number;
+  kind: 'balance' | 'deposit';
+  status: 'pending' | 'approved' | 'rejected';
+  note?: string;
+  createdAt: number;
+};
+
+export async function listTickets(): Promise<Ticket[]> {
+  return parseHash(await redis('hgetall', 'tickets')).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function getTicket(id: string): Promise<Ticket | null> {
+  const raw = await redis('hget', 'tickets', id);
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw as Ticket;
+  try { return JSON.parse(String(raw)); } catch { return null; }
+}
+
+export async function saveTicket(tk: Ticket) {
+  await redis('hset', 'tickets', tk.id, JSON.stringify(tk));
+}
+
+export async function deleteTicket(id: string) {
+  await redis('hdel', 'tickets', id);
+}
+
+export async function listWithdrawals(): Promise<Withdrawal[]> {
+  return parseHash(await redis('hgetall', 'withdrawals')).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function saveWithdrawal(w: Withdrawal) {
+  await redis('hset', 'withdrawals', w.id, JSON.stringify(w));
+}
+
+export async function isNickTaken(nick: string, exceptTgId?: string): Promise<boolean> {
+  const users = await listUsers();
+  const n = nick.toLowerCase().trim();
+  return users.some(u => u.nick.toLowerCase() === n && u.tgId !== exceptTgId);
 }
 
 export { hasRedis };
