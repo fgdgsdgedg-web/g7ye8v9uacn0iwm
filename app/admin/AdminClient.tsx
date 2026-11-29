@@ -363,6 +363,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           setMsg('Логи очищены');
         }
       }}>Очистить логи</button>
+      <a href="/api/admin/logs/export" className="btn-ghost text-xs" download>Экспорт CSV</a>
     </div>
     <div className="max-h-[65vh] overflow-y-auto rounded-2xl border border-white/10 bg-black/50 p-2 font-mono text-[11px]">
       {logs.map((l: any) => (
