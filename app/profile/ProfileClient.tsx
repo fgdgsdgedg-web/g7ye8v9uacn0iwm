@@ -10,6 +10,8 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
   const [busy, setBusy] = useState(false);
   const [cur, setCur] = useState('');
   const [nxt, setNxt] = useState('');
+  const [inst, setInst] = useState<any>(null);
+  const [hideTop, setHideTop] = useState(!!user?.hideFromTop);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const refLink = user?.refCode ? `${origin}/login?ref=${user.refCode}` : '';
@@ -54,6 +56,34 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
     setBusy(false);
   }
 
+  async function toggleTop() {
+    setBusy(true);
+    const next = !hideTop;
+    const r = await fetch('/api/user/top-visibility', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hide: next })
+    });
+    if (r.ok) setHideTop(next);
+    setBusy(false);
+  }
+
+  async function openOrder(o: any) {
+    setInst({ loading: true, order: o });
+    try {
+      const r = await fetch('/api/product/' + encodeURIComponent(o.productId));
+      const j = await r.json();
+      setInst({
+        order: o,
+        title: j.product?.title,
+        instruction: j.product?.instruction || 'Нет инструкции',
+        description: j.product?.description
+      });
+    } catch {
+      setInst({ order: o, instruction: 'Не удалось загрузить' });
+    }
+  }
+
   return (
     <div className="mx-auto max-w-lg space-y-5">
       <ProfileCard
@@ -66,6 +96,10 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
       />
 
       {msg && <p className="text-center text-xs text-purple-200">{msg}</p>}
+
+      <button type="button" disabled={busy} onClick={toggleTop} className="btn-ghost w-full text-xs">
+        {hideTop ? 'Вернуться в топ' : 'Скрыть себя из топа'}
+      </button>
 
       <form onSubmit={saveNick} className="space-y-2 rounded-2xl border border-white/10 p-4">
         <p className="text-[11px] uppercase tracking-wider text-muted">Ник</p>
@@ -91,14 +125,36 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
       )}
 
       <div className="rounded-2xl border border-white/10 p-4">
-        <p className="mb-2 text-[11px] uppercase tracking-wider text-muted">Покупки</p>
+        <p className="mb-2 text-[11px] uppercase tracking-wider text-muted">История покупок</p>
         {(orders || []).length === 0 && <p className="text-sm text-muted">Пока пусто</p>}
         {(orders || []).map((o: any) => (
-          <div key={o.id} className="border-b border-white/5 py-2 text-xs">
-            {o.productId} · {formatMoney(o.price || 0)} · {o.at ? new Date(o.at).toLocaleString() : ''}
-          </div>
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => openOrder(o)}
+            className="block w-full border-b border-white/5 py-2 text-left text-xs hover:bg-white/5"
+          >
+            <span className="text-purple-200">{o.productId}</span>
+            {' · '}{formatMoney(o.price || 0)}
+            {' · '}{o.at ? new Date(o.at).toLocaleString() : ''}
+            <span className="ml-2 text-purple-400 underline">инструкция</span>
+          </button>
         ))}
       </div>
+
+      {inst && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setInst(null)}>
+          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/30 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
+            <p className="mb-2 font-medium">{inst.title || inst.order?.productId}</p>
+            {inst.loading ? (
+              <p className="text-sm text-muted">…</p>
+            ) : (
+              <pre className="whitespace-pre-wrap text-sm text-purple-100">{inst.instruction}</pre>
+            )}
+            <button type="button" className="btn-ghost mt-4 w-full" onClick={() => setInst(null)}>Закрыть</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
