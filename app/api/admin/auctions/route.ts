@@ -41,8 +41,7 @@ export async function POST(req: NextRequest) {
     };
     await redis('hset', 'auctions', id, JSON.stringify(auc));
     try {
-      const { sendTelegram, getSettings } = await import('@/lib/telegram');
-      const s = await (await import('@/lib/store')).getSettings();
+      const s = await getSettings();
       const chat = s.statsChatId;
       if (chat) {
         await sendTelegram(chat, `Аукцион: ${auc.title}\nСтарт: $${auc.startPrice}\nhttps://furry-market.new.tg/auctions`);
