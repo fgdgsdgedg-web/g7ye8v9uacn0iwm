@@ -174,7 +174,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
   function openUser(u: any) {
     setUser(u); setOsint(false); setNick(u.nick || ''); setTitle(u.role?.title || ''); setColor(u.role?.color || '');
-    setCrown(!!u.role?.crown); setGlow(!!u.role?.glow); setIcons([...(u.role?.icons || [])]); setPass('');
+    setCrown(!!u.role?.crown); setGlow(!!u.role?.glow); setIcons([...(u.role?.icons || [])]); setPass(''); setNote(u.adminNote || '');
   }
 
   function openProduct(p: any | null) {
@@ -484,6 +484,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
             )}
             <div className="space-y-2">
               <input value={nick} onChange={e => setNick(e.target.value)} className="input" placeholder="Ник" />
+            <textarea value={note} onChange={e => setNote(e.target.value)} className="input min-h-[40px]" placeholder="Приватная заметка админа" />
               <input value={title} onChange={e => setTitle(e.target.value)} className="input" placeholder="Приписка" />
               <div className="flex flex-wrap gap-2">{COLORS.map(c => <button key={c} type="button" onClick={() => setColor(c)} className={'h-8 w-8 rounded-full ' + (color === c ? 'ring-2 ring-white' : '')} style={{ background: c }} />)}</div>
               <input value={customColor} onChange={e => setCustomColor(e.target.value)} className="input" placeholder="Свой цвет #hex" />
