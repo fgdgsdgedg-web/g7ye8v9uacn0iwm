@@ -8,7 +8,7 @@ export async function GET() {
   const users = await listUsers();
   const sett = await getSettings();
   const ranked = [...users]
-    .filter(u => !u.banned)
+    .filter(u => !u.banned && !u.hideFromTop)
     .sort((a, b) => (b.deposit || 0) - (a.deposit || 0) || (b.balance || 0) - (a.balance || 0))
     .slice(0, 50)
     .map((u, i) => ({
