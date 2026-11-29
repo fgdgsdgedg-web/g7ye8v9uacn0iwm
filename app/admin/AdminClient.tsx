@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/utils';
 import { ROLE_ICONS, iconMeta } from '@/lib/icons';
 import { VerifyBadge } from '@/components/VerifyBadge';
 
-type Tab = 'overview' | 'users' | 'products' | 'partners' | 'visitors' | 'logs' | 'mail' | 'tickets' | 'withdrawals' | 'settings';
+type Tab = 'overview' | 'users' | 'products' | 'partners' | 'visitors' | 'logs' | 'mail' | 'tickets' | 'withdrawals' | 'settings' | 'security' | 'auctions';
 
 function ago(ts?: number) {
   if (!ts) return '—';
@@ -200,7 +200,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const nav: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Обзор' }, { id: 'users', label: 'Юзеры' }, { id: 'products', label: 'Товары' },
     { id: 'partners', label: 'Партнёры' }, { id: 'tickets', label: 'Тикеты' }, { id: 'withdrawals', label: 'Выводы' },
-    { id: 'visitors', label: 'Гости' }, { id: 'logs', label: 'Логи' }, { id: 'mail', label: 'Рассылка' }, { id: 'settings', label: 'Настройки' }
+    { id: 'visitors', label: 'Гости' }, { id: 'logs', label: 'Логи' }, { id: 'mail', label: 'Рассылка' }, { id: 'security', label: 'Безопасность' }, { id: 'auctions', label: 'Аукционы' }, { id: 'settings', label: 'Настройки' }
   ];
 
   return (
@@ -347,7 +347,44 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
         </div>
       )}
 
-      {tab === 'settings' && (
+      {tab === 'security' && (
+  <div className="space-y-4">
+    <div className="flex gap-2">
+      <button type="button" className="btn-primary" onClick={async () => {
+        const r = await fetch('/api/admin/security');
+        const j = await r.json();
+        setLogs(j.logs || []);
+        setMsg('Логи безопасности обновлены');
+      }}>Обновить</button>
+      <button type="button" className="btn-ghost" onClick={async () => {
+        if (confirm('Очистить все логи?')) {
+          await fetch('/api/admin/security', { method: 'DELETE' });
+          setLogs([]);
+          setMsg('Логи очищены');
+        }
+      }}>Очистить логи</button>
+    </div>
+    <div className="max-h-[65vh] overflow-y-auto rounded-2xl border border-white/10 bg-black/50 p-2 font-mono text-[11px]">
+      {logs.map((l: any) => (
+        <div key={l.id} className="border-b border-white/5 px-3 py-2">
+          <span className="text-muted">{l.at ? new Date(l.at).toLocaleString() : ''}</span> · {l.actor} · {l.action}
+          {l.meta && <span className="text-muted"> {JSON.stringify(l.meta).slice(0, 120)}</span>}
+        </div>
+      ))}
+      {logs.length === 0 && <p className="p-4 text-muted">Нет записей</p>}
+    </div>
+  </div>
+)}
+
+{tab === 'auctions' && (
+  <div className="space-y-4">
+    <p className="text-sm text-muted">Аукционы создаются только здесь. Ставки и пост в ТГК — в следующем обновлении.</p>
+    <button type="button" className="btn-primary" onClick={() => setEditP({ __auction: true })}>+ Новый аукцион</button>
+    <p className="text-xs text-muted">Список подтянется после сохранения.</p>
+  </div>
+)}
+
+{tab === 'settings' && (
         <div className="space-y-4 rounded-3xl border border-white/10 p-4">
           <div className="space-y-2">
             <p className="text-[11px] uppercase text-muted">Сайт</p>
