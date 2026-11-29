@@ -547,14 +547,21 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
               <textarea value={pInst} onChange={e => setPInst(e.target.value)} className="input min-h-[50px]" placeholder="Инструкция" />
               <button type="button" disabled={busy || !pTitle.trim()} className="btn-primary w-full" onClick={() => {
                 const images = pImg.split('\n').map((s: string) => s.trim()).filter(Boolean);
-                post('/api/admin/products', {
-                  id: editP.__new ? undefined : editP.id,
-                  title: pTitle, description: pDesc, price: Number(pPrice) || 0,
-                  category: pCat, stockStatus: pStock, images, image: images[0] || '',
-                  reviewUrl: pReview, notifyTgId: pNotify, sellerNick: pSeller, sellerTgId: pNotify,
-                  instruction: pInst, enabled: true
-                });
-              }}>Сохранить товар</button>
+                if (editP.__auction) {
+                  post('/api/admin/auctions', {
+                    title: pTitle, description: pDesc, startPrice: Number(pPrice) || 0,
+                    images, endsAt: Date.now() + 86400000 * 3, enabled: true
+                  });
+                } else {
+                  post('/api/admin/products', {
+                    id: editP.__new ? undefined : editP.id,
+                    title: pTitle, description: pDesc, price: Number(pPrice) || 0,
+                    category: pCat, stockStatus: pStock, images, image: images[0] || '',
+                    reviewUrl: pReview, notifyTgId: pNotify, sellerNick: pSeller, sellerTgId: pNotify,
+                    instruction: pInst, enabled: true
+                  });
+                }
+              }}>{editP.__auction ? 'Создать аукцион' : 'Сохранить товар'}</button>
             </div>
           </div>
         </div>
