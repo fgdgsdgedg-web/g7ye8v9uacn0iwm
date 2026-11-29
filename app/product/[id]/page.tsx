@@ -4,6 +4,7 @@ import { getSession, isAdmin } from '@/lib/auth';
 import { getProduct, getUser } from '@/lib/store';
 import { formatMoney } from '@/lib/utils';
 import { BuyButton } from './BuyButton';
+import { ProductGallery } from '@/components/ProductGallery';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
       <Header nick={session?.nick} isAdmin={admin} />
       <main className="mx-auto max-w-3xl px-4 py-8">
         <div className="glass glow-border overflow-hidden rounded-2xl">
-          {product.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.image} alt="" className="max-h-72 w-full object-cover" />
-          )}
+          <ProductGallery images={product.images?.length ? product.images : (product.image ? [product.image] : [])} title={product.title} />
           <div className="space-y-4 p-6">
             <h1 className="text-2xl font-bold">{product.title}</h1>
             <p className="text-sm text-muted whitespace-pre-wrap">{product.description}</p>
