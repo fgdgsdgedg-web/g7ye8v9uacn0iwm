@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { formatMoney } from '@/lib/utils';
 import { iconMeta } from '@/lib/icons';
+import { VerifyBadge } from '@/components/VerifyBadge';
 
 type Row = {
   rank: number;
@@ -42,8 +43,10 @@ export function TopClient() {
       <h1 className="mb-4 text-center text-2xl font-bold tracking-tight text-purple-100">Топ</h1>
       {rows.map(u => {
         const icons: string[] = [...(u.role?.icons || [])];
-        if (u.role?.crown && !icons.includes('crown')) icons.unshift('crown');
-        if (cfg.starFirst && u.rank === 1 && !icons.includes('star')) icons.unshift('star');
+        const verified = icons.includes('check') || icons.includes('verified');
+        const otherIcons = icons.filter(id => id !== 'check' && id !== 'verified');
+        if (u.role?.crown && !otherIcons.includes('crown')) otherIcons.unshift('crown');
+        if (cfg.starFirst && u.rank === 1 && !otherIcons.includes('star')) otherIcons.unshift('star');
         const color = u.role?.color || undefined;
         const glow = u.role?.glow || u.role?.crown;
         return (
@@ -59,7 +62,8 @@ export function TopClient() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={'truncate font-semibold ' + (glow ? 'nick-glow' : '')} style={{ color }}>{u.nick}</span>
-                {icons.map(id => {
+                {verified && <VerifyBadge size={14} />}
+                {otherIcons.map(id => {
                   const m = iconMeta(id);
                   return (
                     <span key={id} className="badge-icon" style={{ color: m.color, borderColor: m.color + '55' }} title={m.label}>
