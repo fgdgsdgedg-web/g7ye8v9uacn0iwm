@@ -57,6 +57,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({
       banned: false,
+      isAdmin: !!(adminId && session.tgId === adminId),
       user: {
         tgId: session.tgId,
         nick: session.nick,
@@ -70,6 +71,7 @@ export async function GET() {
 
   return NextResponse.json({
     banned: false,
+    isAdmin: !!(adminId && user.tgId === adminId),
     user: {
       tgId: user.tgId,
       nick: user.nick,
