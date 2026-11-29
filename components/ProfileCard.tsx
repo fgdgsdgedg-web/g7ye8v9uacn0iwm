@@ -102,10 +102,11 @@ export function ProfileCard({
           {role?.title && <div className="text-xs text-purple-300">{role.title}</div>}
           <div className="mt-1 text-[11px] text-muted">ID {tgId}</div>
           <div className="mt-1 text-sm text-purple-100">{balance} · деп {deposit}</div>
-            <button type="button" className="btn-primary mt-2 text-xs" onClick={async () => {
-              const amt = prompt('Сумма пополнения в $');
-              if (!amt) return;
-              const r = await fetch('/api/cryptobot/invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: Number(amt) }) });
+            <input id="depInput" type="number" className="input mt-2 w-full" placeholder="Сумма $" /><button type="button" className="btn-primary mt-2 text-xs" onClick={async () => {
+              const el = document.getElementById('depInput') as HTMLInputElement;
+              const amt = Number(el?.value);
+              if (!amt || amt < 1) return alert('Введи сумму');
+              const r = await fetch('/api/cryptobot/invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: amt }) });
               const j = await r.json();
               if (j.payUrl) window.open(j.payUrl, '_blank');
               else alert(j.error || 'Ошибка');

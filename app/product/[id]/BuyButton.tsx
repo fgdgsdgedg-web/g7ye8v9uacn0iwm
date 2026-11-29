@@ -15,6 +15,7 @@ export function BuyButton({
   banned: boolean;
 }) {
   const [loading, setLoading] = useState(false);
+  const [promo, setPromo] = useState('');
   const [result, setResult] = useState<{ ok?: boolean; instruction?: string; error?: string } | null>(null);
   const free = price <= 0;
   const canBuy = !banned && (free || balance >= price);
@@ -26,7 +27,7 @@ export function BuyButton({
       const r = await fetch('/api/purchase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId })
+        body: JSON.stringify({ productId, promo })
       });
       const j = await r.json();
       if (r.ok) setResult({ ok: true, instruction: j.instruction });
@@ -49,6 +50,7 @@ export function BuyButton({
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted">Твой баланс: {formatMoney(balance)}</p>
+      <input value={promo} onChange={e => setPromo(e.target.value)} className="input" placeholder="Промокод" />
       {banned && <p className="text-xs text-red-400">Аккаунт заблокирован</p>}
       {!canBuy && !banned && <p className="text-xs text-yellow-400">Недостаточно средств — пополни через @NightWave_Coder</p>}
       <button
