@@ -379,9 +379,9 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
 {tab === 'auctions' && (
   <div className="space-y-4">
-    <p className="text-sm text-muted">Аукционы создаются только здесь. Ставки и пост в ТГК — в следующем обновлении.</p>
+    
     <button type="button" className="btn-primary" onClick={() => setEditP({ __auction: true })}>+ Новый аукцион</button>
-    <p className="text-xs text-muted">Список подтянется после сохранения.</p>
+    
   </div>
 )}
 
