@@ -621,8 +621,9 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
               <textarea value={pDesc} onChange={e => setPDesc(e.target.value)} className="input min-h-[50px]" placeholder="Описание" />
               <input value={pPrice} onChange={e => setPPrice(e.target.value)} className="input" placeholder="Цена" />
               <input value={pCat} onChange={e => setPCat(e.target.value)} className="input" placeholder="Категория" />
-              <textarea value={pImg} onChange={e => setPImg(e.target.value)} className="input min-h-[40px]" placeholder="https картинки (по строке) или загрузи" />
-              <input type="file" accept="image/*" multiple className="text-xs" onChange={async (e) => {
+              <p className="text-[11px] text-muted">Картинки: вставь ссылки (по строке) или загрузи файлы</p>
+              <textarea value={pImg} onChange={e => setPImg(e.target.value)} className="input min-h-[40px]" placeholder="https://...&#10;https://..." />
+              <input type="file" accept="image/*" multiple className="text-xs mt-1" onChange={async (e) => {
                 const files = Array.from(e.target.files || []);
                 const urls: string[] = [];
                 for (const f of files.slice(0, 4)) {

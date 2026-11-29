@@ -50,7 +50,15 @@ export function BuyButton({
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted">Твой баланс: {formatMoney(balance)}</p>
-      <input value={promo} onChange={e => setPromo(e.target.value)} className="input" placeholder="Промокод" />
+      <div className="flex gap-2">
+        <input value={promo} onChange={e => setPromo(e.target.value)} className="input flex-1" placeholder="Промокод" />
+        <button type="button" className="btn-ghost text-xs" onClick={async () => {
+          if (!promo.trim()) return;
+          const r = await fetch('/api/promo/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: promo, productId }) });
+          const j = await r.json();
+          alert(j.ok ? `Скидка ${j.percent}%` : (j.error || 'Не найден'));
+        }}>Проверить</button>
+      </div>
       {banned && <p className="text-xs text-red-400">Аккаунт заблокирован</p>}
       {!canBuy && !banned && <p className="text-xs text-yellow-400">Недостаточно средств — пополни через @NightWave_Coder</p>}
       <button
