@@ -516,6 +516,13 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={crown} onChange={e => setCrown(e.target.checked)} /> Корона</label>
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={glow} onChange={e => setGlow(e.target.checked)} /> Свечение</label>
               <div className="flex flex-wrap gap-1.5">{ICON_KEYS.map(id => { const m = iconMeta(id); return <button key={id} type="button" onClick={() => toggleIcon(id)} className={'badge-icon ' + (icons.includes(id) ? '' : 'opacity-40')} style={{ color: m.color }}>{m.symbol} {m.label}</button>; })}</div>
+              <div className="flex gap-2">
+                <input id="depAmt" type="number" className="input flex-1" placeholder="Сумма депозита" />
+                <button type="button" className="btn-ghost text-xs" onClick={() => {
+                  const amt = Number((document.getElementById('depAmt') as HTMLInputElement)?.value);
+                  if (amt) post('/api/admin/user', { tgId: user.tgId, depositDelta: amt });
+                }}>+ Деп</button>
+              </div>
               <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => post('/api/admin/user', { tgId: user.tgId, nick, role: { title, color: customColor || color, crown, glow, icons }, password: pass || undefined })}>Сохранить</button>
               <div className="flex gap-2">
                 <input value={customAmt} onChange={e => setCustomAmt(e.target.value)} className="input" placeholder="Сумма" />
