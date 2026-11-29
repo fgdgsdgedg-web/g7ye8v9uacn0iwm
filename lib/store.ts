@@ -3,6 +3,7 @@ import { generateId } from './utils';
 import type { DeviceInfo } from './fingerprint';
 
 export type User = {
+  nickHistory?: { from: string; at: number }[];
   tgId: string;
   nick: string;
   avatar?: string;

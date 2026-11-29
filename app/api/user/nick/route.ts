@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     }
     const user = await getUser(session.tgId);
     if (!user) return NextResponse.json({ error: 'no_user' }, { status: 404 });
-    if (!user.nickHistory) user.nickHistory = []; user.nickHistory.push({ from: user.nick, at: Date.now() }); user.nick = nick;
+    const u = user as any; if (!u.nickHistory) u.nickHistory = []; u.nickHistory.push({ from: user.nick, at: Date.now() }); user.nick = nick;
     await saveUser(user);
     await addLog({ actor: session.tgId, action: 'nick_change', meta: { nick } });
     return NextResponse.json({ ok: true, nick });
