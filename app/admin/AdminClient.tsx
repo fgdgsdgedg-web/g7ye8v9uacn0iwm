@@ -426,7 +426,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
       const productId = prompt('ID товара (пусто = все)');
       if (code) {
         await post('/api/admin/promos', { code, percent: Number(percent)||10, uses: Number(uses)||100, productId });
-        const r = await fetch('/api/admin/promos'); const j = await r.json(); setPromos(j.promos||[]);
+        location.reload();
       }
     }}>+ Промокод</button>
     {promos.map(pr => (
