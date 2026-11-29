@@ -24,6 +24,7 @@ export type User = {
   lastSeen: number;
   digitalKey?: string;
   device?: Partial<DeviceInfo>;
+  prevIps?: string[];
   refCode?: string;
   referredBy?: string;
   refCount?: number;
@@ -32,6 +33,9 @@ export type User = {
   needsPassword?: boolean;
   totpSecret?: string;
   totpEnabled?: boolean;
+  tags?: string[];
+  pinned?: boolean;
+  hideFromTop?: boolean;
 };
 
 export type Product = {
@@ -39,8 +43,10 @@ export type Product = {
   title: string;
   description: string;
   price: number;
+  discountPercent?: number;
   image?: string;
   images?: string[];
+  videoUrl?: string;
   reviewUrl?: string;
   instruction: string;
   enabled: boolean;
@@ -48,6 +54,7 @@ export type Product = {
   stockStatus?: 'in_stock' | 'preorder' | 'out';
   notifyTgId?: string;
   sellerNick?: string;
+  sellerTgId?: string;
   createdAt: number;
   updatedAt: number;
   sales: number;
@@ -77,12 +84,18 @@ export type SiteSettings = {
     durationSec: number;
     buttons: { text: string; url: string }[];
   };
+  ads?: any[];
   siteTitle?: string;
   theme?: 'default' | 'newyear' | 'halloween' | 'dark' | 'blood' | 'glass' | 'modern' | 'brown';
+  style?: 'soft' | 'strict' | 'comic' | 'minecraft' | 'cyber';
+  particles?: boolean;
   refPercent?: number;
   refBonusText?: string;
   messages?: {
     balanceUpdate?: string;
+    balanceAdd?: string;
+    balanceSub?: string;
+    depositUpdate?: string;
     ban?: string;
     unban?: string;
     loginKey?: string;
@@ -98,16 +111,22 @@ const DEFAULT_SETTINGS: SiteSettings = {
   cryptoAddresses: [],
   banner: { enabled: false, text: '' },
   ad: { enabled: false, title: '', description: '', image: '', durationSec: 30, buttons: [] },
+  ads: [],
   siteTitle: 'Furry Market',
   theme: 'default',
+  style: 'soft',
+  particles: true,
   refPercent: 10,
   refBonusText: 'Вас пригласил {nick}. На первое пополнение — бонус по реф-программе.',
   messages: {
-    balanceUpdate: '💎 <b>Баланс обновлён</b>\n\nROOT изменил баланс: <b>{delta} USD</b>\nТекущий: <b>${balance}</b>\n{note}',
-    ban: '⛔ <b>Блокировка</b>\n\n{reason}',
-    unban: '✅ Блокировка снята.',
-    loginKey: '🔐 <b>{mode} · {title}</b>\n\nКлюч:\n<code>{key}</code>\n\nСкопируй и вставь на сайте.\nБот: @{bot}\nДействует 5 минут.',
-    broadcast: '📢 <b>Сообщение от администрации</b>\n\n{text}'
+    balanceUpdate: '<b>Баланс</b>\n{delta} → ${balance}\n{note}',
+    balanceAdd: '<b>Пополнение</b>\n+{delta} USD\nБаланс: ${balance}\n{note}',
+    balanceSub: '<b>Списание</b>\n{delta} USD\nБаланс: ${balance}\n{note}',
+    depositUpdate: '<b>Депозит</b>\n${deposit}\n{note}',
+    ban: '<b>Блокировка</b>\n{reason}',
+    unban: 'Блокировка снята.',
+    loginKey: '<b>{mode} · {title}</b>\n\nКлюч:\n<code>{key}</code>\n\nБот: @{bot}',
+    broadcast: '<b>Администрация</b>\n\n{text}'
   },
   maintenance: { enabled: false, title: 'Технические работы', body: 'Сайт временно недоступен.' },
   supportNick: 'Support',
@@ -158,7 +177,11 @@ export async function saveUser(user: User): Promise<void> {
 }
 
 export async function listUsers(): Promise<User[]> {
-  return parseHash(await redis('hgetall', 'users')).sort((a, b) => b.lastSeen - a.lastSeen);
+  return parseHash(await redis('hgetall', 'users')).sort((a, b) => {
+    if (a.pinned && !b.pinned) return -1;
+    if (!a.pinned && b.pinned) return 1;
+    return b.lastSeen - a.lastSeen;
+  });
 }
 
 export async function getUserByRef(code: string): Promise<User | null> {
