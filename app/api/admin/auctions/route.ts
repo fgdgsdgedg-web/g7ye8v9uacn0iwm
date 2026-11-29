@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { redis } from '@/lib/redis';
 import { generateId } from '@/lib/utils';
-import { addLog } from '@/lib/store';
+import { addLog, getSettings } from '@/lib/store';
+import { sendTelegram } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +40,14 @@ export async function POST(req: NextRequest) {
       createdAt: Date.now()
     };
     await redis('hset', 'auctions', id, JSON.stringify(auc));
+    try {
+      const { sendTelegram, getSettings } = await import('@/lib/telegram');
+      const s = await (await import('@/lib/store')).getSettings();
+      const chat = s.statsChatId;
+      if (chat) {
+        await sendTelegram(chat, `Аукцион: ${auc.title}\nСтарт: $${auc.startPrice}\nhttps://furry-market.new.tg/auctions`);
+      }
+    } catch {}
     await addLog({ actor: 'owner', action: 'auction_save', meta: { id, title: auc.title } });
     return NextResponse.json({ ok: true, auction: auc });
   } catch {

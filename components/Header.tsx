@@ -17,7 +17,12 @@ export function Header({ nick, isAdmin, verified }: { nick?: string; isAdmin?: b
     fetch('/api/public/settings', { cache: 'no-store' })
       .then(r => r.json())
       .then(j => {
-        if (j.logo) setLogo(j.logo);
+        if (j.logo) {
+          setLogo(j.logo);
+          let link = document.querySelector("link[rel='icon']") as HTMLLinkElement;
+          if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+          link.href = j.logo;
+        }
         if (j.siteTitle) setTitle(String(j.siteTitle).slice(0, 18));
       })
       .catch(() => {});
