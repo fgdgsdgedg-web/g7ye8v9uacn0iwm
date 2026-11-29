@@ -28,11 +28,18 @@ export async function POST(req: NextRequest) {
       maintenance: body.maintenance ? { ...current.maintenance, ...body.maintenance } : current.maintenance,
       refPercent: body.refPercent != null ? Number(body.refPercent) : current.refPercent,
       siteTitle: body.siteTitle != null ? String(body.siteTitle).slice(0, 64) : current.siteTitle,
+      logo: body.logo != null ? String(body.logo).slice(0, 500) : current.logo,
       theme: body.theme || current.theme,
       style: body.style || current.style || 'soft',
       particles: body.particles !== undefined ? !!body.particles : current.particles !== false,
+      bgMode: body.bgMode || current.bgMode || 'blobs',
       supportNick: body.supportNick != null ? String(body.supportNick).slice(0, 32) : current.supportNick,
-      top: body.top ? { ...current.top, ...body.top } : current.top
+      top: body.top ? { ...current.top, ...body.top } : current.top,
+      requiredChannels: Array.isArray(body.requiredChannels)
+        ? body.requiredChannels.map((x: any) => String(x).trim()).filter(Boolean).slice(0, 10)
+        : current.requiredChannels || [],
+      statsChatId: body.statsChatId != null ? String(body.statsChatId).trim().slice(0, 64) : current.statsChatId,
+      verifyPrice: body.verifyPrice != null ? Math.max(0, Number(body.verifyPrice) || 0) : current.verifyPrice
     };
     await saveSettings(next as any);
     await addLog({ actor: 'owner', action: 'settings_save', meta: { keys: Object.keys(body) } });
