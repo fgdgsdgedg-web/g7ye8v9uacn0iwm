@@ -28,7 +28,7 @@ export function Header({ nick, isAdmin, verified }: { nick?: string; isAdmin?: b
 
   const links = [
     { href: '/', label: 'Каталог' },
-    { href: '/top', label: 'Топ' },
+    { href: '/top', label: 'Аукционы' },
     { href: '/partners', label: 'Партнёры' },
     { href: '/news', label: 'Новости' },
     { href: '/support', label: 'Чат' },
