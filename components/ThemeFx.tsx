@@ -13,16 +13,11 @@ export function ThemeFx() {
     };
     read();
     const obs = new MutationObserver(read);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-particles'] });
-    fetch('/api/public/settings', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(j => {
-        if (j.particles === false) document.documentElement.setAttribute('data-particles', 'off');
-        else document.documentElement.setAttribute('data-particles', 'on');
-        if (j.theme) document.documentElement.setAttribute('data-theme', j.theme);
-      })
-      .catch(() => {});
-    const id = setInterval(read, 5000);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-particles']
+    });
+    const id = setInterval(read, 4000);
     return () => {
       obs.disconnect();
       clearInterval(id);
@@ -34,17 +29,17 @@ export function ThemeFx() {
   if (theme === 'newyear') {
     return (
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
-        {Array.from({ length: 48 }).map((_, i) => (
+        {Array.from({ length: 56 }).map((_, i) => (
           <span
             key={i}
             className="fx-snow"
             style={{
               left: ((i * 17) % 100) + '%',
-              width: 2 + (i % 4) + 'px',
-              height: 2 + (i % 4) + 'px',
-              animationDelay: (i % 9) + 's',
-              animationDuration: 5 + (i % 8) + 's',
-              opacity: 0.25 + (i % 5) * 0.12
+              width: 2 + (i % 5) + 'px',
+              height: 2 + (i % 5) + 'px',
+              animationDelay: (i % 10) + 's',
+              animationDuration: 4 + (i % 9) + 's',
+              opacity: 0.3 + (i % 5) * 0.12
             }}
           />
         ))}
@@ -55,17 +50,28 @@ export function ThemeFx() {
   if (theme === 'halloween') {
     return (
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
-        {Array.from({ length: 14 }).map((_, i) => (
+        {Array.from({ length: 18 }).map((_, i) => (
           <span
-            key={i}
+            key={'o' + i}
             className="fx-orb"
             style={{
               left: ((i * 23 + 5) % 90) + '%',
-              bottom: ((i * 13) % 45) + '%',
-              width: 10 + (i % 16) + 'px',
-              height: 10 + (i % 16) + 'px',
+              bottom: ((i * 13) % 50) + '%',
+              width: 12 + (i % 18) + 'px',
+              height: 12 + (i % 18) + 'px',
               animationDelay: (i % 5) + 's',
-              background: i % 2 === 0 ? 'rgba(255,140,0,0.35)' : 'rgba(255,80,0,0.25)'
+              background: i % 3 === 0 ? 'rgba(255,140,0,0.4)' : 'rgba(180,40,0,0.3)'
+            }}
+          />
+        ))}
+        {Array.from({ length: 8 }).map((_, i) => (
+          <span
+            key={'p' + i}
+            className="fx-pumpkin-shape"
+            style={{
+              left: ((i * 31 + 10) % 85) + '%',
+              bottom: ((i * 17) % 35) + '%',
+              animationDelay: (i % 4) + 's'
             }}
           />
         ))}
@@ -73,10 +79,9 @@ export function ThemeFx() {
     );
   }
 
-  // default soft particles
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
-      {Array.from({ length: 20 }).map((_, i) => (
+      {Array.from({ length: 24 }).map((_, i) => (
         <span
           key={i}
           className="fx-dust"
