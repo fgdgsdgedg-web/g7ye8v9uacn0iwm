@@ -11,12 +11,15 @@ import {
   saveUser
 } from '@/lib/store';
 import { sendTelegram } from '@/lib/telegram';
+import { rateLimit } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
     const session = await requireUser();
+    const rl = await rateLimit('buy:' + session.tgId, 5, 60);
+    if (!rl.ok) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const body = await req.json();
     const productId = String(body.productId || '');
     const promoCode = String(body.promo || body.promoCode || '').trim();

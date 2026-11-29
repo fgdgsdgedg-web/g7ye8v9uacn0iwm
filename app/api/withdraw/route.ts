@@ -3,12 +3,15 @@ import { requireUser } from '@/lib/auth';
 import { getUser, saveWithdrawal, addLog } from '@/lib/store';
 import { generateId } from '@/lib/utils';
 import { sendTelegram, adminTgId } from '@/lib/telegram';
+import { rateLimit } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
     const session = await requireUser();
+    const rl = await rateLimit('wd:' + session.tgId, 3, 300);
+    if (!rl.ok) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const body = await req.json();
     const amount = Number(body.amount);
     const kind = body.kind === 'deposit' ? 'deposit' : 'balance';
