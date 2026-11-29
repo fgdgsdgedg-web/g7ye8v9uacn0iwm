@@ -52,6 +52,9 @@ export async function POST(req: NextRequest) {
       await sendTelegram(tgId, '🔑 Пароль аккаунта изменён администратором.');
     }
 
+    if (body.depositDelta !== undefined) {
+      await setDeposit(tgId, (user.deposit || 0) + Number(body.depositDelta), 'owner');
+    }
     if (body.deposit !== undefined && Number.isFinite(Number(body.deposit))) {
       await setDeposit(tgId, Number(body.deposit), 'owner');
       const refreshed = await getUser(tgId);
