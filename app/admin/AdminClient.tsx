@@ -61,7 +61,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [editP, setEditP] = useState<any>(null);
   const [auctions, setAuctions] = useState<any[]>([]);
   const [userQ, setUserQ] = useState('');
-  const [promos, setPromos] = useState<any[]>([]);
+  const [promos, setPromos] = useState<any>({});
   const [newsList, setNewsList] = useState<any[]>([]);
   const [osint, setOsint] = useState(false);
   const [logs, setLogs] = useState(initialLogs);
@@ -132,7 +132,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [channelText, setChannelText] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/promos').then(r => r.json()).then(j => setPromos(j.promos || [])).catch(() => {});
+    fetch('/api/admin/promos').then(r => r.json()).then(j => setPromos(j.promos || {})).catch(() => {});
     fetch('/api/admin/news').then(r => r.json()).then(j => setNewsList(j.news || [])).catch(() => {});
     fetch('/api/admin/auctions').then(r => r.json()).then(j => setAuctions(j.auctions || [])).catch(() => {});
     if (tab !== 'logs') return;
