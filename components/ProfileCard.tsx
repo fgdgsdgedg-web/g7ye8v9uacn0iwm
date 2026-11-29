@@ -102,7 +102,16 @@ export function ProfileCard({
           {role?.title && <div className="text-xs text-purple-300">{role.title}</div>}
           <div className="mt-1 text-[11px] text-muted">ID {tgId}</div>
           <div className="mt-1 text-sm text-purple-100">{balance} · деп {deposit}</div>
-            <input id="depInput" type="number" className="input mt-2 w-full" placeholder="Сумма $" /><button type="button" className="btn-primary mt-2 text-xs" onClick={async () => {
+            <input id="depInput" type="number" className="input mt-2 w-full" placeholder="Сумма $" /><button type="button" className="btn-ghost mt-2 text-xs" onClick={async () => {
+          const el = document.getElementById('depInput') as HTMLInputElement;
+          const amt = Number(el?.value);
+          if (!amt || amt < 1) return alert('Введи сумму');
+          const r = await fetch('/api/withdraw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: amt, kind: 'deposit' }) });
+          const j = await r.json();
+          if (r.ok) { alert('Заявка на вывод создана'); location.reload(); }
+          else alert(j.message || j.error || 'Ошибка');
+        }}>Вывести деп</button>
+        <button type="button" className="btn-primary mt-2 text-xs" onClick={async () => {
               const el = document.getElementById('depInput') as HTMLInputElement;
               const amt = Number(el?.value);
               if (!amt || amt < 1) return alert('Введи сумму');
