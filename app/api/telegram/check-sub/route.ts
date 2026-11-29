@@ -1,14 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getSettings } from '@/lib/store';
 import { redis } from '@/lib/redis';
 
 export const runtime = 'nodejs';
 
+function normalizeChatId(input: string): string {
+  const s = String(input || '').trim();
+  if (!s) return '';
+  // full URL → username
+  const m = s.match(/(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([a-zA-Z0-9_]+)/i);
+  if (m) return '@' + m[1];
+  if (s.startsWith('@') || s.startsWith('-')) return s;
+  if (/^[a-zA-Z0-9_]+$/.test(s)) return '@' + s;
+  return s;
+}
+
 async function isMember(botToken: string, chatId: string, userId: string): Promise<boolean> {
   try {
+    const id = normalizeChatId(chatId);
+    if (!id) return false;
     const r = await fetch(
-      `https://api.telegram.org/bot${botToken}/getChatMember?chat_id=${encodeURIComponent(chatId)}&user_id=${userId}`
+      `https://api.telegram.org/bot${botToken}/getChatMember?chat_id=${encodeURIComponent(id)}&user_id=${userId}`
     );
     const j = await r.json();
     if (!j.ok) return false;
@@ -39,8 +52,7 @@ export async function GET() {
       if (!ok) missing.push(ch);
     }
 
-    // cache result briefly
-    await redis('set', 'subcheck_' + session.tgId, missing.length === 0 ? '1' : '0', 'EX', '300');
+    await redis('set', 'subcheck_' + session.tgId, missing.length === 0 ? '1' : '0', 'EX', '120');
 
     return NextResponse.json({
       subscribed: missing.length === 0,

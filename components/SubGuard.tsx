@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
+function channelUrl(ch: string): string {
+  const s = String(ch || '').trim();
+  if (s.startsWith('http')) return s;
+  const clean = s.replace(/^@/, '');
+  return `https://t.me/${clean}`;
+}
+
 export function SubGuard() {
   const [missing, setMissing] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
@@ -16,14 +23,13 @@ export function SubGuard() {
         if (j.subscribed === false && Array.isArray(j.missing) && j.missing.length) {
           setMissing(j.missing);
           setOpen(true);
-          // force block overlay
         } else {
           setOpen(false);
         }
       } catch {}
     }
     check();
-    const id = setInterval(check, 45000); // check every 45s
+    const id = setInterval(check, 40000);
     return () => {
       alive = false;
       clearInterval(id);
@@ -37,15 +43,19 @@ export function SubGuard() {
       <div className="w-full max-w-md rounded-3xl border border-[var(--accent,#a78bfa)]/40 bg-[#0d0818]/95 p-6 text-center shadow-2xl">
         <p className="text-lg font-semibold">⚠️ Сначала подпишись</p>
         <p className="mt-2 text-sm text-muted">Бот мониторит подписку. Без неё доступ закрыт:</p>
-        <ul className="mt-3 space-y-1.5 text-sm">
+        <div className="mt-4 space-y-2">
           {missing.map(ch => (
-            <li key={ch}>
-              <a href={ch.startsWith('@') || ch.startsWith('-') ? `https://t.me/${ch.replace('@', '')}` : ch} target="_blank" rel="noreferrer" className="underline text-[var(--accent,#c084fc)]">
-                {ch}
-              </a>
-            </li>
+            <a
+              key={ch}
+              href={channelUrl(ch)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary block w-full text-center"
+            >
+              Подписаться · {ch.replace(/^https?:\/\/t\.me\//, '@')}
+            </a>
           ))}
-        </ul>
+        </div>
         <button
           type="button"
           className="btn-primary mt-5 w-full"
