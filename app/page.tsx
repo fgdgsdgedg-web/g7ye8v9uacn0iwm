@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage() {
   const session = await getSession();
   const admin = await isAdmin();
-  const products = (await listProducts()).filter(p => p.enabled && !p.isAuction && !(p as any).auctionId);
+  const products = (await listProducts()).filter(p => p.enabled);
   const settings = await getSettings();
 
   return (
