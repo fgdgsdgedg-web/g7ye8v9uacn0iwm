@@ -7,7 +7,8 @@ import {
   recordPurchase,
   applyPromo,
   addLog,
-  getSettings
+  getSettings,
+  saveUser
 } from '@/lib/store';
 import { sendTelegram } from '@/lib/telegram';
 
