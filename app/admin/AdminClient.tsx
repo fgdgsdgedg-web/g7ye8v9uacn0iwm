@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatMoney } from '@/lib/utils';
 import { ROLE_ICONS, iconMeta } from '@/lib/icons';
+import { VerifyBadge } from '@/components/VerifyBadge';
 
 type Tab = 'overview' | 'users' | 'products' | 'partners' | 'visitors' | 'logs' | 'mail' | 'tickets' | 'withdrawals' | 'settings';
 
@@ -45,7 +46,9 @@ const LOG_RU: Record<string, string> = {
   bulk_ban: 'массовый бан',
   user_update: 'юзер обновлён',
   login: 'вход',
-  ref_bonus: 'реф-бонус'
+  ref_bonus: 'реф-бонус',
+  channel_post: 'пост в канал',
+  daily_stats: 'ежедневная статистика'
 };
 
 export function AdminClient({ users = [], products = [], logs: initialLogs = [], settings, visitors = [], partners = [] }: any) {
@@ -98,9 +101,11 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [bannerText, setBannerText] = useState(settings?.banner?.text || '');
   const [bannerLink, setBannerLink] = useState(settings?.banner?.link || '');
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || 'Furry Market');
+  const [logo, setLogo] = useState(settings?.logo || '');
   const [theme, setTheme] = useState(settings?.theme || 'default');
   const [style, setStyle] = useState(settings?.style || 'soft');
   const [particles, setParticles] = useState(settings?.particles !== false);
+  const [bgMode, setBgMode] = useState(settings?.bgMode || 'blobs');
   const [refPercent, setRefPercent] = useState(String(settings?.refPercent ?? 10));
   const [msgAdd, setMsgAdd] = useState(settings?.messages?.balanceAdd || '');
   const [msgSub, setMsgSub] = useState(settings?.messages?.balanceSub || '');
@@ -110,6 +115,10 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [maintTitle, setMaintTitle] = useState(settings?.maintenance?.title || '');
   const [maintBody, setMaintBody] = useState(settings?.maintenance?.body || '');
   const [supportNick, setSupportNick] = useState(settings?.supportNick || 'Support');
+  const [requiredChannels, setRequiredChannels] = useState((settings?.requiredChannels || []).join('\n'));
+  const [statsChatId, setStatsChatId] = useState(settings?.statsChatId || '');
+  const [verifyPrice, setVerifyPrice] = useState(String(settings?.verifyPrice ?? 15));
+  const [channelText, setChannelText] = useState('');
 
   useEffect(() => {
     if (tab !== 'logs') return;
@@ -168,7 +177,6 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
     setCrown(!!u.role?.crown); setGlow(!!u.role?.glow); setIcons([...(u.role?.icons || [])]); setPass('');
   }
 
-  /** null = новый товар — НЕ закрывать модалку */
   function openProduct(p: any | null) {
     setEditP(p === null ? { __new: true } : p);
     setPTitle(p?.title || '');
@@ -186,6 +194,8 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   function toggleIcon(id: string) {
     setIcons(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
   }
+
+  const isVerified = (u: any) => (u.role?.icons || []).includes('check') || (u.role?.icons || []).includes('verified');
 
   const nav: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Обзор' }, { id: 'users', label: 'Юзеры' }, { id: 'products', label: 'Товары' },
@@ -235,7 +245,8 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
                 <div className="flex flex-wrap items-center gap-1.5">
                   {u.pinned && <span className="text-[10px] text-amber-300">PIN</span>}
                   <span className={u.role?.glow || u.role?.crown ? 'nick-glow font-medium' : 'font-medium'} style={{ color: u.role?.color }}>{u.role?.crown ? '◆ ' : ''}{u.nick}</span>
-                  {(u.role?.icons || []).map((id: string) => { const m = iconMeta(id); return <span key={id} className="badge-icon" style={{ color: m.color }}>{m.symbol}</span>; })}
+                  {isVerified(u) && <VerifyBadge size={12} />}
+                  {(u.role?.icons || []).filter((id: string) => id !== 'check' && id !== 'verified').map((id: string) => { const m = iconMeta(id); return <span key={id} className="badge-icon" style={{ color: m.color }}>{m.symbol}</span>; })}
                   {u.banned && <span className="text-[10px] font-bold text-red-400">BAN</span>}
                 </div>
                 <div className="text-[11px] text-muted">{u.device?.country ? flag(u.device.country) + ' ' : ''}{formatMoney(u.balance || 0)} · {ago(u.lastSeen)}</div>
@@ -337,16 +348,55 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
       )}
 
       {tab === 'settings' && (
-        <div className="space-y-3 rounded-3xl border border-white/10 p-4">
-          <input value={siteTitle} onChange={e => setSiteTitle(e.target.value)} className="input" placeholder="Title" />
-          <select value={theme} onChange={e => setTheme(e.target.value)} className="input">
-            <option value="default">Фиолет</option><option value="newyear">Новый год</option><option value="halloween">Хеллоуин</option>
-            <option value="dark">Тёмная</option><option value="blood">Blood</option><option value="glass">Glass</option><option value="modern">Modern</option><option value="brown">Brown</option>
-          </select>
-          <select value={style} onChange={e => setStyle(e.target.value)} className="input">
-            <option value="soft">Мягкий UI</option><option value="strict">Строгий</option><option value="comic">Комикс</option><option value="minecraft">Minecraft</option><option value="cyber">Cyber</option>
-          </select>
-          <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={particles} onChange={e => setParticles(e.target.checked)} /> Партиклы</label>
+        <div className="space-y-4 rounded-3xl border border-white/10 p-4">
+          <div className="space-y-2">
+            <p className="text-[11px] uppercase text-muted">Сайт</p>
+            <input value={siteTitle} onChange={e => setSiteTitle(e.target.value)} className="input" placeholder="Title сайта" />
+            <input value={logo} onChange={e => setLogo(e.target.value)} className="input" placeholder="Лого URL (https://… или data:image)" />
+            {logo && <img src={logo} alt="" className="h-10 w-10 rounded-lg object-cover" />}
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[11px] uppercase text-muted">Тема / стиль</p>
+            <select value={theme} onChange={e => setTheme(e.target.value)} className="input">
+              <option value="default">Фиолет</option>
+              <option value="newyear">Новый год</option>
+              <option value="halloween">Хеллоуин</option>
+              <option value="dark">Тёмная</option>
+              <option value="blood">Blood</option>
+              <option value="glass">Glass</option>
+              <option value="modern">Modern</option>
+              <option value="brown">Brown</option>
+              <option value="femboy">Femboy</option>
+            </select>
+            <select value={style} onChange={e => setStyle(e.target.value)} className="input">
+              <option value="soft">Мягкий UI</option>
+              <option value="strict">Строгий</option>
+              <option value="comic">Комикс</option>
+              <option value="minecraft">Minecraft</option>
+              <option value="cyber">Cyber</option>
+            </select>
+            <select value={bgMode} onChange={e => setBgMode(e.target.value)} className="input">
+              <option value="blobs">Блобы</option>
+              <option value="stars">Звёзды + линии</option>
+            </select>
+            <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={particles} onChange={e => setParticles(e.target.checked)} /> Партиклы</label>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[11px] uppercase text-muted">Telegram канал</p>
+            <input value={statsChatId} onChange={e => setStatsChatId(e.target.value)} className="input" placeholder="Chat ID для статистики (@channel или -100…)" />
+            <textarea value={requiredChannels} onChange={e => setRequiredChannels(e.target.value)} className="input min-h-[60px]" placeholder="Обязательные каналы (по строке)\n@channel1\n-100123456" />
+            <input value={verifyPrice} onChange={e => setVerifyPrice(e.target.value)} className="input" placeholder="Цена галочки $" />
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[11px] uppercase text-muted">Пост в канал</p>
+            <textarea value={channelText} onChange={e => setChannelText(e.target.value)} className="input min-h-[70px]" placeholder="Текст поста в TG канал" />
+            <button type="button" disabled={busy || !channelText.trim()} className="btn-ghost text-xs" onClick={() => post('/api/admin/channel-post', { text: channelText })}>Отправить в канал</button>
+            <button type="button" disabled={busy} className="btn-ghost text-xs" onClick={() => post('/api/admin/daily-stats', {})}>Отправить статистику сейчас</button>
+          </div>
+
           <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={maintOn} onChange={e => setMaintOn(e.target.checked)} /> Техработы</label>
           <input value={maintTitle} onChange={e => setMaintTitle(e.target.value)} className="input" placeholder="Техработы title" />
           <textarea value={maintBody} onChange={e => setMaintBody(e.target.value)} className="input min-h-[50px]" placeholder="Техработы текст" />
@@ -358,12 +408,15 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           <textarea value={msgBroadcast} onChange={e => setMsgBroadcast(e.target.value)} className="input min-h-[40px]" placeholder="Рассылка {text}" />
           <input value={cryptoLink} onChange={e => setCryptoLink(e.target.value)} className="input" placeholder="Crypto bot" />
           <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => post('/api/admin/settings', {
-            siteTitle, theme, style, particles,
+            siteTitle, logo, theme, style, particles, bgMode,
             maintenance: { enabled: maintOn, title: maintTitle, body: maintBody },
             banner: { enabled: bannerOn, text: bannerText, link: bannerLink },
             cryptoBotLink: cryptoLink,
             refPercent: Number(refPercent) || 10,
-            messages: { balanceAdd: msgAdd, balanceSub: msgSub, ban: msgBan, broadcast: msgBroadcast }
+            messages: { balanceAdd: msgAdd, balanceSub: msgSub, ban: msgBan, broadcast: msgBroadcast },
+            requiredChannels: requiredChannels.split('\n').map(s => s.trim()).filter(Boolean),
+            statsChatId,
+            verifyPrice: Number(verifyPrice) || 0
           })}>Сохранить</button>
         </div>
       )}
@@ -373,7 +426,10 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/25 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
             <div className="mb-3 flex items-center gap-3">
               {user.avatar ? <img src={user.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-500/25">{(user.nick || '?').slice(0, 2)}</div>}
-              <div className="flex-1 font-semibold">{user.nick}</div>
+              <div className="flex-1 font-semibold flex items-center gap-1">
+                {user.nick}
+                {isVerified(user) && <VerifyBadge size={16} />}
+              </div>
               <button type="button" onClick={() => setUser(null)}>закрыть</button>
             </div>
             <button type="button" className="mb-2 text-[11px] text-purple-300 underline" onClick={() => setOsint(v => !v)}>{osint ? 'Скрыть OSINT' : 'OSINT-ветка'}</button>
