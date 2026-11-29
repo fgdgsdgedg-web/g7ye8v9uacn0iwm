@@ -85,6 +85,12 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
     }
   }
 
+  const [totp, setTotp] = useState('');
+  async function setup2fa() {
+    const r = await fetch('/api/user/2fa', { method: 'POST' });
+    const j = await r.json();
+    if (j.secret) alert('Секрет: ' + j.secret + '\nДобавь в приложение и введи код');
+  }
   return (
     <div className="mx-auto max-w-lg space-y-5">
       <ProfileCard
@@ -124,7 +130,10 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
           <p className="text-[11px] text-muted">
             Приглашено {user.refCount || 0} · заработано {formatMoney(user.refEarned || 0)}
           </p>
-        </div>
+        <div className="mt-4">
+                      <button type="button" className="btn-ghost text-xs" onClick={setup2fa}>Настроить 2FA</button>
+                    </div>
+                  </div>
       )}
 
       <div className="rounded-2xl border border-white/10 p-4">

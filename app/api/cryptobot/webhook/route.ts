@@ -5,8 +5,7 @@ export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
-    const settings = await getSettings() as any;
-    const token = settings.cryptoBotToken;
+    const token = process.env.CRYPTOBOT_TOKEN;
     if (!token) return NextResponse.json({ error: 'no_token' }, { status: 400 });
 
     const body = await req.json();
