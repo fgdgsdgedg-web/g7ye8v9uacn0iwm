@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { listTickets, getTicket, saveTicket, deleteTicket, getSettings, addLog, saveSettings } from '@/lib/store';
+import { listTickets, getTicket, saveTicket, deleteTicket, getSettings, addLog } from '@/lib/store';
 import { sendTelegram } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
@@ -19,41 +19,47 @@ export async function POST(req: NextRequest) {
     await requireAdmin();
     const body = await req.json();
     const id = String(body.id || '');
-    const t = id ? await getTicket(id) : null;
-    if (!t) return NextResponse.json({ error: 'nf' }, { status: 404 });
+    const tk = await getTicket(id);
+    if (!tk) return NextResponse.json({ error: 'nf' }, { status: 404 });
 
-    if (body.status) t.status = body.status;
-    if (body.reply) {
-      const sett = await getSettings();
-      t.messages.push({
-        from: 'support',
-        text: String(body.reply).slice(0, 2000),
-        at: Date.now(),
-        name: sett.supportNick || 'Support'
-      });
-      t.updatedAt = Date.now();
-      await sendTelegram(t.tgId, '💬 <b>Ответ поддержки</b>\n\n' + String(body.reply).slice(0, 500));
-    }
-    if (body.supportNick != null) {
-      const s = await getSettings();
-      s.supportNick = String(body.supportNick).slice(0, 32);
-      await saveSettings(s);
-    }
-    await saveTicket(t);
-    await addLog({ actor: 'owner', action: 'ticket_update', meta: { id: t.id } });
-    return NextResponse.json({ ok: true, ticket: t });
-  } catch {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
-  }
-}
+    const sett = await getSettings();
+    const supportName = sett.supportNick || 'Support';
 
-export async function DELETE(req: NextRequest) {
-  try {
-    await requireAdmin();
-    const id = req.nextUrl.searchParams.get('id');
-    if (!id) return NextResponse.json({ error: 'id' }, { status: 400 });
-    await deleteTicket(id);
-    return NextResponse.json({ ok: true });
+    if (body.action === 'close') {
+      tk.status = 'closed';
+      tk.updatedAt = Date.now();
+      await saveTicket(tk);
+      await sendTelegram(tk.tgId, `Тикет «${tk.subject}» закрыт.`);
+      return NextResponse.json({ ok: true, ticket: tk });
+    }
+    if (body.action === 'open') {
+      tk.status = 'open';
+      tk.updatedAt = Date.now();
+      await saveTicket(tk);
+      return NextResponse.json({ ok: true, ticket: tk });
+    }
+    if (body.action === 'pause') {
+      tk.status = 'paused';
+      tk.updatedAt = Date.now();
+      await saveTicket(tk);
+      return NextResponse.json({ ok: true, ticket: tk });
+    }
+    if (body.action === 'delete') {
+      await deleteTicket(id);
+      await addLog({ actor: 'owner', action: 'ticket_delete', meta: { id } });
+      return NextResponse.json({ ok: true });
+    }
+
+    const text = String(body.reply || body.text || '').trim().slice(0, 2000);
+    if (!text) return NextResponse.json({ error: 'empty' }, { status: 400 });
+    tk.messages = tk.messages || [];
+    tk.messages.push({ from: 'support', text, at: Date.now(), name: supportName });
+    tk.updatedAt = Date.now();
+    if (tk.status === 'closed') tk.status = 'open';
+    await saveTicket(tk);
+    await sendTelegram(tk.tgId, `${supportName}:\n${text}`);
+    await addLog({ actor: 'owner', action: 'ticket_reply', meta: { id } });
+    return NextResponse.json({ ok: true, ticket: tk });
   } catch {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { getUser, saveUser, addLog } from '@/lib/store';
+import { getUser, saveUser, addLog, getSettings } from '@/lib/store';
 import { redis } from '@/lib/redis';
-import { sendTelegram } from '@/lib/telegram';
+import { sendTelegram, adminTgId } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
 
@@ -17,23 +17,43 @@ export async function POST(req: NextRequest) {
 
     if (!tgId) return NextResponse.json({ error: 'bad' }, { status: 400 });
 
+    const adminId = String(adminTgId() || process.env.TELEGRAM_ADMIN_ID || '');
+    if (banned && adminId && tgId === adminId) {
+      return NextResponse.json(
+        { error: 'self', message: 'Нельзя забанить владельца (себя)' },
+        { status: 400 }
+      );
+    }
+
     const user = await getUser(tgId);
     if (!user) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+
+    // force unban if somehow owner was banned
+    if (adminId && tgId === adminId) {
+      user.banned = false;
+      user.banReason = undefined;
+      await saveUser(user);
+      await redis('srem', 'banned_tg', tgId);
+      if (user.digitalKey) await redis('srem', 'banned_keys', user.digitalKey);
+      return NextResponse.json({ ok: true, banned: false, message: 'Владелец всегда разбанен' });
+    }
 
     user.banned = banned;
     user.banReason = banned ? reason : undefined;
     await saveUser(user);
 
-    // persistent ban keys — survive IP/browser change if same digital key or tgId
     if (banned) {
       await redis('sadd', 'banned_tg', tgId);
       if (digitalKey) await redis('sadd', 'banned_keys', digitalKey);
       if (user.digitalKey) await redis('sadd', 'banned_keys', user.digitalKey);
-      await sendTelegram(tgId, '⛔ <b>Блокировка</b>\n\n' + reason);
+      const s = await getSettings();
+      const tpl = s.messages?.ban || '{reason}';
+      await sendTelegram(tgId, tpl.replace('{reason}', reason));
     } else {
       await redis('srem', 'banned_tg', tgId);
       if (user.digitalKey) await redis('srem', 'banned_keys', user.digitalKey);
-      await sendTelegram(tgId, '✅ Блокировка снята.');
+      const s2 = await getSettings();
+      await sendTelegram(tgId, s2.messages?.unban || 'Блокировка снята.');
     }
 
     await addLog({
