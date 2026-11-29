@@ -43,6 +43,8 @@ export async function POST(req: NextRequest) {
 
     if (body.clearRole) user.role = undefined;
 
+    if (body.adminNote !== undefined) user.adminNote = String(body.adminNote || '').slice(0, 500);
+
     if (body.password) {
       const check = isPasswordAllowed(String(body.password));
       if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
