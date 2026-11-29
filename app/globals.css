@@ -409,3 +409,32 @@ html[data-theme] .bg-purple-600 {
 html[data-theme] a, html[data-theme] .text-purple-300, html[data-theme] .text-purple-400 {
   color: var(--accent) !important;
 }
+
+/* NUCLEAR theme override — kill all leftover purple/hardcoded */
+html[data-theme] [class*="purple"],
+html[data-theme] [class*="fuchsia"],
+html[data-theme] [class*="violet"] {
+  color: var(--accent) !important;
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important;
+}
+html[data-theme] [class*="bg-purple"],
+html[data-theme] [class*="bg-fuchsia"],
+html[data-theme] [class*="from-purple"],
+html[data-theme] [class*="to-purple"] {
+  background: color-mix(in srgb, var(--accent) 20%, var(--card)) !important;
+  background-image: none !important;
+}
+html[data-theme] .bg-\[\#0d0818\],
+html[data-theme] .bg-\[\#06060b\],
+html[data-theme] .bg-black\/50,
+html[data-theme] .bg-black\/60,
+html[data-theme] .bg-black\/80,
+html[data-theme] .bg-black\/90 {
+  background: var(--bg) !important;
+}
+html[data-theme] header,
+html[data-theme] nav,
+html[data-theme] footer {
+  background: color-mix(in srgb, var(--card) 90%, transparent) !important;
+  border-color: var(--border) !important;
+}
