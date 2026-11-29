@@ -100,9 +100,16 @@ export function ProfileCard({
             {verified && <VerifyBadge size={16} />}
           </div>
           {role?.title && <div className="text-xs text-purple-300">{role.title}</div>}
-          <div className="mt-1 text-[11px] text-muted">ID {half}</div>
+          <div className="mt-1 text-[11px] text-muted">ID {tgId}</div>
           <div className="mt-1 text-sm text-purple-100">{balance} · деп {deposit}</div>
-            <button type="button" className="btn-primary mt-2 text-xs" onClick={() => alert('Пополнение: напиши админу или используй CryptoBot')}>Пополнить</button>
+            <button type="button" className="btn-primary mt-2 text-xs" onClick={async () => {
+              const amt = prompt('Сумма пополнения в $');
+              if (!amt) return;
+              const r = await fetch('/api/cryptobot/invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: Number(amt) }) });
+              const j = await r.json();
+              if (j.payUrl) window.open(j.payUrl, '_blank');
+              else alert(j.error || 'Ошибка');
+            }}>Пополнить</button>
         </div>
       </div>
       {msg && <p className="mt-2 text-xs text-red-300">{msg}</p>}
