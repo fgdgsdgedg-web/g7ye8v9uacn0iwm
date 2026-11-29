@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       refPercent: body.refPercent != null ? Number(body.refPercent) : current.refPercent,
       siteTitle: body.siteTitle != null ? String(body.siteTitle).slice(0, 64) : current.siteTitle,
       logo: body.logo != null ? String(body.logo).slice(0, 500) : current.logo,
-      theme: body.theme || current.theme,
+      theme: ['default','newyear','halloween','dark','blood','glass','modern','brown','femboy','furros','cyber'].includes(body.theme) ? body.theme : current.theme,
       style: body.style || current.style || 'soft',
       particles: body.particles !== undefined ? !!body.particles : current.particles !== false,
       bgMode: body.bgMode || current.bgMode || 'blobs',

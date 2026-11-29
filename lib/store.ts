@@ -277,6 +277,8 @@ export async function recordPurchase(tgId: string, productId: string, price: num
       p.viewsTodayDate = d;
     }
     p.sales = (p.sales || 0) + 1;
+    // loyalty tick
+    try { const u = await getUser(tgId); if (u) { const spent = (u as any).totalSpent = ((u as any).totalSpent || 0) + price; await saveUser(u); } } catch {}
     p.salesToday = (p.salesToday || 0) + 1;
     await saveProduct(p);
   }
