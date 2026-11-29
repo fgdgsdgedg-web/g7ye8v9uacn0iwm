@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { VerifyBadge } from './VerifyBadge';
 
-export function Header({ nick, isAdmin }: { nick?: string; isAdmin?: boolean }) {
+export function Header({ nick, isAdmin, verified }: { nick?: string; isAdmin?: boolean; verified?: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [logo, setLogo] = useState('');
@@ -16,7 +17,7 @@ export function Header({ nick, isAdmin }: { nick?: string; isAdmin?: boolean }) 
       .then(r => r.json())
       .then(j => {
         if (j.logo) setLogo(j.logo);
-        if (j.siteTitle) setTitle(String(j.siteTitle).slice(0, 16));
+        if (j.siteTitle) setTitle(String(j.siteTitle).slice(0, 18));
       })
       .catch(() => {});
     fetch('/api/news', { cache: 'no-store' })
@@ -73,13 +74,16 @@ export function Header({ nick, isAdmin }: { nick?: string; isAdmin?: boolean }) 
           )}
         </nav>
 
-        <button
-          type="button"
-          className="ml-auto rounded-full border border-white/10 px-2.5 py-1 text-xs md:hidden"
-          onClick={() => setOpen(v => !v)}
-        >
-          ☰{unread > 0 ? ` ${unread}` : ''}
-        </button>
+        <div className="ml-auto flex items-center gap-1.5">
+          {verified && <VerifyBadge size={14} />}
+          <button
+            type="button"
+            className="rounded-full border border-white/10 px-2.5 py-1 text-xs md:hidden"
+            onClick={() => setOpen(v => !v)}
+          >
+            ☰{unread > 0 ? ` ${unread}` : ''}
+          </button>
+        </div>
       </div>
 
       {open && (
