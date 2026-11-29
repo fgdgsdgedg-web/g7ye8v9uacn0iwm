@@ -77,15 +77,27 @@ export async function createAdminSession(tgId: string) {
 }
 
 export async function isAdmin(): Promise<boolean> {
+  const adminId = String(process.env.TELEGRAM_ADMIN_ID || '');
+  if (!adminId) return false;
+
+  // primary: dedicated admin cookie
   const token = cookies().get(ADMIN_COOKIE)?.value;
-  if (!token) return false;
-  try {
-    const { payload } = await jwtVerify(token, secret());
-    const adminId = String(process.env.TELEGRAM_ADMIN_ID || '');
-    return !!(payload as any).admin && String((payload as any).tgId) === adminId;
-  } catch {
-    return false;
+  if (token) {
+    try {
+      const { payload } = await jwtVerify(token, secret());
+      if ((payload as any).admin && String((payload as any).tgId) === adminId) return true;
+    } catch {}
   }
+
+  // fallback: normal session matches admin TG ID (still requires full login)
+  const sess = cookies().get(COOKIE)?.value;
+  if (sess) {
+    try {
+      const { payload } = await jwtVerify(sess, secret());
+      if (String((payload as any).tgId) === adminId) return true;
+    } catch {}
+  }
+  return false;
 }
 
 export function getAdminIdFromEnv(): string {

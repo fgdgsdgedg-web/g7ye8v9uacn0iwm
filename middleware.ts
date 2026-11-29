@@ -24,15 +24,26 @@ async function hasSession(req: NextRequest): Promise<boolean> {
 }
 
 async function isAdminRequest(req: NextRequest): Promise<boolean> {
-  const token = req.cookies.get(ADMIN_COOKIE)?.value;
-  if (!token) return false;
-  try {
-    const { payload } = await jwtVerify(token, secret());
-    const adminId = String(process.env.TELEGRAM_ADMIN_ID || '');
-    return !!(payload as any).admin && String((payload as any).tgId) === adminId;
-  } catch {
-    return false;
+  const adminId = String(process.env.TELEGRAM_ADMIN_ID || '');
+  if (!adminId) return false;
+
+  const adminToken = req.cookies.get(ADMIN_COOKIE)?.value;
+  if (adminToken) {
+    try {
+      const { payload } = await jwtVerify(adminToken, secret());
+      if ((payload as any).admin && String((payload as any).tgId) === adminId) return true;
+    } catch {}
   }
+
+  // fallback for page access: normal session matches admin ID
+  const sess = req.cookies.get(SESSION_COOKIE)?.value;
+  if (sess) {
+    try {
+      const { payload } = await jwtVerify(sess, secret());
+      if (String((payload as any).tgId) === adminId) return true;
+    } catch {}
+  }
+  return false;
 }
 
 function withSecurity(res: NextResponse) {
