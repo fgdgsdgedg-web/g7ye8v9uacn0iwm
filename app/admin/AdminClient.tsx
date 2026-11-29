@@ -428,7 +428,10 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
       <input name="code" className="input" placeholder="Код" required />
       <input name="percent" type="number" className="input" placeholder="Процент" defaultValue="10" />
       <input name="uses" type="number" className="input" placeholder="Активаций" defaultValue="100" />
-      <input name="productId" className="input" placeholder="ID товара (пусто = все)" />
+      <select name="productId" className="input">
+        <option value="">Все товары</option>
+        {products.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+      </select>
       <button type="submit" className="btn-primary">Создать промокод</button>
     </form>
     {Object.entries(promos || {}).map(([code, pr]: any) => (
