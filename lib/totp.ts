@@ -4,8 +4,8 @@ function base32Decode(input: string): Buffer {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   const cleaned = input.replace(/=+$/, '').toUpperCase().replace(/[^A-Z2-7]/g, '');
   let bits = '';
-  for (const c of cleaned) {
-    const val = alphabet.indexOf(c);
+  for (let i = 0; i < cleaned.length; i++) {
+    const val = alphabet.indexOf(cleaned[i]);
     if (val < 0) continue;
     bits += val.toString(2).padStart(5, '0');
   }
@@ -19,7 +19,9 @@ function base32Decode(input: string): Buffer {
 function base32Encode(buf: Buffer): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
-  for (const b of buf) bits += b.toString(2).padStart(8, '0');
+  for (let i = 0; i < buf.length; i++) {
+    bits += buf[i].toString(2).padStart(8, '0');
+  }
   let out = '';
   for (let i = 0; i < bits.length; i += 5) {
     const chunk = bits.slice(i, i + 5).padEnd(5, '0');
