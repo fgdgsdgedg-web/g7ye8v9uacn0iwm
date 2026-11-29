@@ -430,7 +430,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
       <input name="uses" type="number" className="input" placeholder="Активаций" defaultValue="100" />
       <select name="productId" className="input">
         <option value="">Все товары</option>
-        {products.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+        {products.map((p: any) => <option key={p.id} value={p.id}>{p.title}</option>)}
       </select>
       <button type="submit" className="btn-primary">Создать промокод</button>
     </form>
