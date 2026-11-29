@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
       requiredChannels: Array.isArray(body.requiredChannels)
         ? body.requiredChannels.map((x: any) => String(x).trim()).filter(Boolean).slice(0, 10)
         : current.requiredChannels || [],
-      statsChatId: body.statsChatId, discordWebhook: body.discordWebhook != null ? String(body.statsChatId).trim().slice(0, 64) : current.statsChatId,
+      statsChatId: body.statsChatId, discordWebhook: body.discordWebhook, cryptoBotToken: body.cryptoBotToken != null ? String(body.statsChatId).trim().slice(0, 64) : current.statsChatId,
       verifyPrice: body.verifyPrice != null ? Math.max(0, Number(body.verifyPrice) || 0) : current.verifyPrice
     };
     await saveSettings(next as any);

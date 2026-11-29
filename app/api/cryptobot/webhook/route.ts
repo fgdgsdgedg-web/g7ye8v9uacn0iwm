@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { updateBalance, addLog } from '@/lib/store';
+import { updateBalance, addLog, getSettings } from '@/lib/store';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
+    const settings = await getSettings() as any;
+    const token = settings.cryptoBotToken;
+    if (!token) return NextResponse.json({ error: 'no_token' }, { status: 400 });
+
     const body = await req.json();
-    // CryptoBot invoice paid webhook
-    if (body.update_type === 'invoice_paid' && body.payload) {
-      const payload = typeof body.payload === 'string' ? JSON.parse(body.payload) : body.payload;
-      const tgId = String(payload.tgId || '');
+    // basic check - CryptoBot sends invoice updates
+    if (body.update_type === 'invoice_paid' || body.status === 'paid') {
+      const payload = body.payload ? (typeof body.payload === 'string' ? JSON.parse(body.payload) : body.payload) : {};
+      const tgId = String(payload.tgId || body.tgId || '');
       const amount = Number(payload.amount || body.amount || 0);
       if (tgId && amount > 0) {
         await updateBalance(tgId, amount, 'cryptobot');

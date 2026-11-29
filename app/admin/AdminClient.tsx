@@ -123,6 +123,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [maintBody, setMaintBody] = useState(settings?.maintenance?.body || '');
   const [supportNick, setSupportNick] = useState(settings?.supportNick || 'Support');
   const [requiredChannels, setRequiredChannels] = useState((settings?.requiredChannels || []).join('\n'));
+  const [cryptoBotToken, setCryptoBotToken] = useState(settings?.cryptoBotToken || '');
   const [statsChatId, setStatsChatId] = useState(settings?.statsChatId || '');
   const [verifyPrice, setVerifyPrice] = useState(String(settings?.verifyPrice ?? 15));
   const [channelText, setChannelText] = useState('');
