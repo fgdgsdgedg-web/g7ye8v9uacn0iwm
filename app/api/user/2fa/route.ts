@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getUser, saveUser } from '@/lib/store';
-import { generateSecret, verifyToken } from '@/lib/totp';
+import { generateTotpSecret, verifyTotp } from '@/lib/totp';
 
 export const runtime = 'nodejs';
 
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'nf' }, { status: 404 });
     const body = await req.json().catch(() => ({}));
     if (body.code && user.totpSecret) {
-      const ok = verifyToken(user.totpSecret, body.code);
+      const ok = verifyTotp(user.totpSecret, body.code);
       if (ok) {
         (user as any).totpEnabled = true;
         await saveUser(user);
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
       }
       return NextResponse.json({ error: 'bad_code' }, { status: 400 });
     }
-    const secret = generateSecret();
+    const secret = generateTotpSecret();
     (user as any).totpSecret = secret;
     await saveUser(user);
     return NextResponse.json({ ok: true, secret });
