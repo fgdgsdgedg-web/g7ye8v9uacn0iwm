@@ -131,6 +131,8 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
       </form>
 
       {user?.refCode && (
+        <button type="button" className="btn-ghost text-xs" onClick={() => { navigator.clipboard.writeText(refLink); alert('Скопировано'); }}>Копировать рефку</button>
+        {user?.refCode && (
         <div className="space-y-2 rounded-2xl border border-white/10 p-4">
           <p className="text-[11px] uppercase tracking-wider text-muted">Реф-ссылка</p>
           <p className="break-all font-mono text-xs text-purple-200">{refLink}</p>

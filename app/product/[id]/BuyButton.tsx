@@ -16,6 +16,8 @@ export function BuyButton({
 }) {
   const [loading, setLoading] = useState(false);
   const [promo, setPromo] = useState('');
+  const [discount, setDiscount] = useState(0);
+  const finalPrice = Math.max(0, price * (1 - discount / 100));
   const [result, setResult] = useState<{ ok?: boolean; instruction?: string; error?: string } | null>(null);
   const free = price <= 0;
   const canBuy = !banned && (free || balance >= price);
@@ -27,7 +29,7 @@ export function BuyButton({
       const r = await fetch('/api/purchase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, promo })
+        body: JSON.stringify({ productId, promo, finalPrice })
       });
       const j = await r.json();
       if (r.ok) setResult({ ok: true, instruction: j.instruction });
@@ -56,7 +58,7 @@ export function BuyButton({
           if (!promo.trim()) return;
           const r = await fetch('/api/promo/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: promo, productId }) });
           const j = await r.json();
-          alert(j.ok ? `Скидка ${j.percent}%` : (j.error || 'Не найден'));
+          if (j.ok) { setDiscount(j.percent); } else { setDiscount(0); setResult({ error: j.error || 'Не найден' }); }
         }}>Проверить</button>
       </div>
       {banned && <p className="text-xs text-red-400">Аккаунт заблокирован</p>}
@@ -66,7 +68,7 @@ export function BuyButton({
         disabled={loading || !canBuy}
         className="w-full rounded-xl bg-purple-600 py-3 text-sm font-semibold transition hover:bg-purple-500 disabled:opacity-40"
       >
-        {loading ? '…' : free ? 'Получить бесплатно' : `Купить за ${formatMoney(price)}`}
+        {loading ? '…' : free ? 'Получить бесплатно' : `Купить за ${formatMoney(finalPrice)}`}
       </button>
       {result?.error && <p className="text-xs text-red-400">{result.error}</p>}
     </div>

@@ -113,7 +113,7 @@ export function ProfileCard({
           if (r.ok) { alert('Заявка на вывод создана'); location.reload(); }
           else alert(j.message || j.error || 'Ошибка');
         }}>Вывести деп</button>
-        <button type="button" className="btn-primary mt-2 text-xs" onClick={async () => {
+        <button type="button" className="btn-primary mt-2 ml-2 text-xs" onClick={async () => {
               const el = document.getElementById('depInput') as HTMLInputElement;
               const amt = Number(el?.value);
               if (!amt || amt < 1) return alert('Введи сумму');
