@@ -265,8 +265,8 @@ export function AdminClient({ users = [], products = [], logs = [], settings, vi
           <textarea value={msgUnban} onChange={e => setMsgUnban(e.target.value)} className="input min-h-[40px]" placeholder="Шаблон разбана" />
           <textarea value={msgLogin} onChange={e => setMsgLogin(e.target.value)} className="input min-h-[60px]" placeholder="Шаблон ключа: {mode} {title} {key} {bot}" />
           <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => {
-            const cryptoAddresses = cryptoLines.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
-              const parts = line.split('|').map(s => s.trim());
+            const cryptoAddresses = cryptoLines.split('\n').map((l: string) => l.trim()).filter(Boolean).map((line: string) => {
+              const parts = line.split('|').map((s: string) => s.trim());
               return { network: parts[0] || 'CRYPTO', address: parts[1] || '', note: parts[2] || '' };
             });
             post('/api/admin/settings', {
@@ -333,7 +333,7 @@ export function AdminClient({ users = [], products = [], logs = [], settings, vi
               <input value={pSeller} onChange={e => setPSeller(e.target.value)} className="input" placeholder="By" />
               <textarea value={pInst} onChange={e => setPInst(e.target.value)} className="input min-h-[60px]" placeholder="Инструкция" />
               <button type="button" disabled={busy || !pTitle.trim()} className="btn-primary w-full" onClick={() => {
-                const images = pImg.split('\n').map(s => s.trim()).filter(Boolean);
+                const images = pImg.split('\n').map((s: string) => s.trim()).filter(Boolean);
                 post('/api/admin/products', { id: editP?.id, title: pTitle, description: pDesc, price: Number(pPrice) || 0, category: pCat, stockStatus: pStock, images, image: images[0] || '', reviewUrl: pReview, notifyTgId: pNotify, sellerNick: pSeller, instruction: pInst, enabled: true });
               }}>Сохранить</button>
             </div>
