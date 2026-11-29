@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
     const body = await req.json();
-    const current = await getSettings();
+    const current = (await getSettings()) as any;
     const next = {
       ...current,
       ...body,
@@ -29,7 +29,10 @@ export async function POST(req: NextRequest) {
       refPercent: body.refPercent != null ? Number(body.refPercent) : current.refPercent,
       siteTitle: body.siteTitle != null ? String(body.siteTitle).slice(0, 64) : current.siteTitle,
       theme: body.theme || current.theme,
-      supportNick: body.supportNick != null ? String(body.supportNick).slice(0, 32) : current.supportNick
+      style: body.style || current.style || 'soft',
+      particles: body.particles !== undefined ? !!body.particles : current.particles !== false,
+      supportNick: body.supportNick != null ? String(body.supportNick).slice(0, 32) : current.supportNick,
+      top: body.top ? { ...current.top, ...body.top } : current.top
     };
     await saveSettings(next as any);
     await addLog({ actor: 'owner', action: 'settings_save', meta: { keys: Object.keys(body) } });
