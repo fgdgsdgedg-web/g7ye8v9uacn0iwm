@@ -36,6 +36,7 @@ export type User = {
   tags?: string[];
   pinned?: boolean;
   hideFromTop?: boolean;
+  adminNote?: string;
 };
 
 export type Product = {
@@ -86,9 +87,11 @@ export type SiteSettings = {
   };
   ads?: any[];
   siteTitle?: string;
-  theme?: 'default' | 'newyear' | 'halloween' | 'dark' | 'blood' | 'glass' | 'modern' | 'brown';
+  logo?: string;
+  theme?: 'default' | 'newyear' | 'halloween' | 'dark' | 'blood' | 'glass' | 'modern' | 'brown' | 'femboy';
   style?: 'soft' | 'strict' | 'comic' | 'minecraft' | 'cyber';
   particles?: boolean;
+  bgMode?: 'blobs' | 'stars' | 'photo';
   refPercent?: number;
   refBonusText?: string;
   messages?: {
@@ -104,6 +107,9 @@ export type SiteSettings = {
   maintenance?: { enabled: boolean; title: string; body: string };
   supportNick?: string;
   top?: { showAvatars?: boolean; starFirst?: boolean; liveMs?: number };
+  requiredChannels?: string[];
+  statsChatId?: string;
+  verifyPrice?: number;
 };
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -113,9 +119,11 @@ const DEFAULT_SETTINGS: SiteSettings = {
   ad: { enabled: false, title: '', description: '', image: '', durationSec: 30, buttons: [] },
   ads: [],
   siteTitle: 'Furry Market',
+  logo: '',
   theme: 'default',
   style: 'soft',
   particles: true,
+  bgMode: 'blobs',
   refPercent: 10,
   refBonusText: 'Вас пригласил {nick}. На первое пополнение — бонус по реф-программе.',
   messages: {
@@ -130,7 +138,10 @@ const DEFAULT_SETTINGS: SiteSettings = {
   },
   maintenance: { enabled: false, title: 'Технические работы', body: 'Сайт временно недоступен.' },
   supportNick: 'Support',
-  top: { showAvatars: true, starFirst: true, liveMs: 8000 }
+  top: { showAvatars: true, starFirst: true, liveMs: 8000 },
+  requiredChannels: [],
+  statsChatId: '',
+  verifyPrice: 15
 };
 
 function parseVal(v: any): any | null {
