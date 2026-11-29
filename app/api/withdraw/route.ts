@@ -17,6 +17,9 @@ export async function POST(req: NextRequest) {
     }
     const user = await getUser(session.tgId);
     if (!user) return NextResponse.json({ error: 'nf' }, { status: 404 });
+    if (user.totpEnabled && !body.totp) {
+      return NextResponse.json({ error: 'need_2fa', message: 'Нужен код 2FA' }, { status: 403 });
+    }
     const avail = kind === 'deposit' ? user.deposit : user.balance;
     if (amount > avail) return NextResponse.json({ error: 'insufficient', message: 'Недостаточно средств' }, { status: 400 });
 
