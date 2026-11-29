@@ -25,12 +25,33 @@ function flag(c?: string) {
   }
 }
 
-const COLORS = ['#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#f87171', '#e2e8f0', '#c084fc'];
+const COLORS = ['#a78bfa','#f472b6','#34d399','#fbbf24','#60a5fa','#f87171','#e2e8f0','#c084fc','#ff6b00','#00ff9d','#ff1744','#c4a574','#ffffff','#7c3aed','#06b6d4','#ec4899'];
 const ICON_KEYS = Object.keys(ROLE_ICONS);
+
+const LOG_RU: Record<string, string> = {
+  balance_add: 'пополнение баланса',
+  balance_sub: 'списание баланса',
+  deposit_set: 'депозит',
+  product_save: 'товар сохранён',
+  product_delete: 'товар удалён',
+  purchase: 'покупка',
+  ban: 'бан',
+  unban: 'разбан',
+  broadcast: 'рассылка',
+  settings_save: 'настройки',
+  partner_save: 'партнёр',
+  ticket_create: 'тикет',
+  nick_change: 'смена ника',
+  bulk_ban: 'массовый бан',
+  user_update: 'юзер обновлён',
+  login: 'вход',
+  ref_bonus: 'реф-бонус'
+};
 
 export function AdminClient({ users = [], products = [], logs: initialLogs = [], settings, visitors = [], partners = [] }: any) {
   const [tab, setTab] = useState<Tab>('overview');
   const [q, setQ] = useState('');
+  const [sortBy, setSortBy] = useState<'seen' | 'bal' | 'dep' | 'created'>('seen');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -44,6 +65,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [nick, setNick] = useState('');
   const [title, setTitle] = useState('');
   const [color, setColor] = useState('');
+  const [customColor, setCustomColor] = useState('');
   const [crown, setCrown] = useState(false);
   const [glow, setGlow] = useState(false);
   const [icons, setIcons] = useState<string[]>([]);
@@ -51,6 +73,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [note, setNote] = useState('');
   const [banReason, setBanReason] = useState('Нарушение правил');
   const [customAmt, setCustomAmt] = useState('');
+  const [bulkKey, setBulkKey] = useState('');
   const [pTitle, setPTitle] = useState('');
   const [pDesc, setPDesc] = useState('');
   const [pPrice, setPPrice] = useState('');
@@ -76,26 +99,22 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [bannerLink, setBannerLink] = useState(settings?.banner?.link || '');
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || 'Furry Market');
   const [theme, setTheme] = useState(settings?.theme || 'default');
+  const [style, setStyle] = useState(settings?.style || 'soft');
+  const [particles, setParticles] = useState(settings?.particles !== false);
   const [refPercent, setRefPercent] = useState(String(settings?.refPercent ?? 10));
-  const [msgBalance, setMsgBalance] = useState(settings?.messages?.balanceUpdate || '');
+  const [msgAdd, setMsgAdd] = useState(settings?.messages?.balanceAdd || '');
+  const [msgSub, setMsgSub] = useState(settings?.messages?.balanceSub || '');
   const [msgBan, setMsgBan] = useState(settings?.messages?.ban || '');
-  const [msgUnban, setMsgUnban] = useState(settings?.messages?.unban || '');
-  const [msgLogin, setMsgLogin] = useState(settings?.messages?.loginKey || '');
   const [msgBroadcast, setMsgBroadcast] = useState(settings?.messages?.broadcast || '');
   const [maintOn, setMaintOn] = useState(!!settings?.maintenance?.enabled);
   const [maintTitle, setMaintTitle] = useState(settings?.maintenance?.title || '');
   const [maintBody, setMaintBody] = useState(settings?.maintenance?.body || '');
   const [supportNick, setSupportNick] = useState(settings?.supportNick || 'Support');
-  const [starFirst, setStarFirst] = useState(settings?.top?.starFirst !== false);
-  const [showAvatars, setShowAvatars] = useState(settings?.top?.showAvatars !== false);
 
   useEffect(() => {
     if (tab !== 'logs') return;
     const id = setInterval(() => {
-      fetch('/api/admin/logs')
-        .then(r => r.json())
-        .then(j => { if (Array.isArray(j.logs)) setLogs(j.logs); })
-        .catch(() => {});
+      fetch('/api/admin/logs').then(r => r.json()).then(j => { if (Array.isArray(j.logs)) setLogs(j.logs); }).catch(() => {});
     }, 6000);
     return () => clearInterval(id);
   }, [tab]);
@@ -107,9 +126,19 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    if (!s) return users;
-    return users.filter((u: any) => String(u.nick || '').toLowerCase().includes(s) || String(u.tgId || '').includes(s) || String(u.digitalKey || '').toLowerCase().includes(s));
-  }, [users, q]);
+    let list = !s
+      ? [...users]
+      : users.filter((u: any) => String(u.nick || '').toLowerCase().includes(s) || String(u.tgId || '').includes(s) || String(u.digitalKey || '').toLowerCase().includes(s));
+    list.sort((a: any, b: any) => {
+      if (a.pinned && !b.pinned) return -1;
+      if (!a.pinned && b.pinned) return 1;
+      if (sortBy === 'bal') return (b.balance || 0) - (a.balance || 0);
+      if (sortBy === 'dep') return (b.deposit || 0) - (a.deposit || 0);
+      if (sortBy === 'created') return (b.createdAt || 0) - (a.createdAt || 0);
+      return (b.lastSeen || 0) - (a.lastSeen || 0);
+    });
+    return list;
+  }, [users, q, sortBy]);
 
   const stats = useMemo(() => ({
     users: users.length,
@@ -138,19 +167,24 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
     setUser(u); setOsint(false); setNick(u.nick || ''); setTitle(u.role?.title || ''); setColor(u.role?.color || '');
     setCrown(!!u.role?.crown); setGlow(!!u.role?.glow); setIcons([...(u.role?.icons || [])]); setPass('');
   }
+
+  /** null = новый товар — НЕ закрывать модалку */
   function openProduct(p: any | null) {
-    setEditP(p === undefined ? null : p);
-    setPTitle(p?.title || ''); setPDesc(p?.description || ''); setPPrice(p ? String(p.price) : ''); setPCat(p?.category || '');
-    setPImg((p?.images || []).join('\n') || p?.image || ''); setPInst(p?.instruction || ''); setPStock(p?.stockStatus || 'in_stock');
-    setPNotify(p?.notifyTgId || ''); setPSeller(p?.sellerNick || ''); setPReview(p?.reviewUrl || '');
+    setEditP(p === null ? { __new: true } : p);
+    setPTitle(p?.title || '');
+    setPDesc(p?.description || '');
+    setPPrice(p ? String(p.price) : '');
+    setPCat(p?.category || '');
+    setPImg((p?.images || []).join('\n') || p?.image || '');
+    setPInst(p?.instruction || '');
+    setPStock(p?.stockStatus || 'in_stock');
+    setPNotify(p?.notifyTgId || '');
+    setPSeller(p?.sellerNick || '');
+    setPReview(p?.reviewUrl || '');
   }
-  function toggleIcon(id: string) { setIcons(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]); }
-  function onFileImages(files: FileList | null) {
-    if (!files?.length) return;
-    Promise.all(Array.from(files).slice(0, 4).map(f => new Promise<string>(res => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.readAsDataURL(f); }))).then(urls => {
-      const existing = pImg.split('\n').map((s: string) => s.trim()).filter(Boolean);
-      setPImg([...existing, ...urls].slice(0, 8).join('\n'));
-    });
+
+  function toggleIcon(id: string) {
+    setIcons(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
   }
 
   const nav: { id: Tab; label: string }[] = [
@@ -161,10 +195,10 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
   return (
     <div className="space-y-6">
-      {msg && <div className="rounded-2xl border border-purple-400/30 bg-purple-500/15 px-4 py-3 text-sm text-purple-100">{msg}</div>}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1.5">
+      {msg && <div className="rounded-2xl border border-purple-400/30 bg-purple-500/15 px-4 py-3 text-sm">{msg}</div>}
+      <div className="admin-nav-scroll flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1.5">
         {nav.map(n => (
-          <button key={n.id} type="button" onClick={() => setTab(n.id)} className={'rounded-xl px-3 py-2 text-xs font-medium transition ' + (tab === n.id ? 'bg-purple-500/25 text-white' : 'text-muted hover:bg-white/5')}>{n.label}</button>
+          <button key={n.id} type="button" onClick={() => setTab(n.id)} className={'rounded-xl px-3 py-2 text-xs font-medium ' + (tab === n.id ? 'bg-purple-500/25 text-white' : 'text-muted')}>{n.label}</button>
         ))}
       </div>
 
@@ -172,7 +206,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[['Юзеры', stats.users], ['Бан', stats.banned], ['Товары', stats.products], ['Гости', stats.visitors], ['Σ баланс', formatMoney(stats.totalBal)], ['Σ деп', formatMoney(stats.totalDep)], ['Партнёры', stats.partners], ['Логи', stats.logs]].map(([l, v]) => (
             <div key={String(l)} className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-purple-950/20 p-5">
-              <div className="text-[11px] uppercase tracking-wider text-muted">{l}</div>
+              <div className="text-[11px] uppercase text-muted">{l}</div>
               <div className="mt-2 text-2xl font-semibold text-purple-100">{v}</div>
             </div>
           ))}
@@ -181,18 +215,30 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
       {tab === 'users' && (
         <div className="space-y-4">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск" className="input" />
+          <div className="flex flex-wrap gap-2">
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск" className="input flex-1" />
+            <select value={sortBy} onChange={e => setSortBy(e.target.value as any)} className="input w-auto">
+              <option value="seen">Онлайн</option>
+              <option value="bal">Баланс</option>
+              <option value="dep">Депозит</option>
+              <option value="created">Регистрация</option>
+            </select>
+          </div>
+          <div className="flex gap-2">
+            <input value={bulkKey} onChange={e => setBulkKey(e.target.value)} className="input" placeholder="digitalKey для bulk-ban" />
+            <button type="button" className="btn-ghost text-xs shrink-0" disabled={busy || !bulkKey.trim()} onClick={() => post('/api/admin/bulk-ban', { digitalKey: bulkKey, reason: banReason })}>Bulk ban</button>
+          </div>
           {filtered.map((u: any) => (
             <button key={u.tgId} type="button" onClick={() => openUser(u)} className={'flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left ' + (u.banned ? 'border-red-500/40 bg-red-500/10' : 'border-white/10 bg-white/[0.03]')}>
               {u.avatar ? <img src={u.avatar} alt="" className="h-12 w-12 rounded-2xl object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/25 text-sm">{(u.nick || '?').slice(0, 2)}</div>}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {u.pinned && <span className="text-[10px] text-amber-300">PIN</span>}
                   <span className={u.role?.glow || u.role?.crown ? 'nick-glow font-medium' : 'font-medium'} style={{ color: u.role?.color }}>{u.role?.crown ? '◆ ' : ''}{u.nick}</span>
                   {(u.role?.icons || []).map((id: string) => { const m = iconMeta(id); return <span key={id} className="badge-icon" style={{ color: m.color }}>{m.symbol}</span>; })}
-                  {u.role?.title && <span className="rounded-md bg-white/10 px-1.5 text-[10px]">{u.role.title}</span>}
                   {u.banned && <span className="text-[10px] font-bold text-red-400">BAN</span>}
                 </div>
-                <div className="text-[11px] text-muted">{u.device?.country ? flag(u.device.country) + ' ' : ''}{formatMoney(u.balance || 0)} · деп {formatMoney(u.deposit || 0)} · {ago(u.lastSeen)}</div>
+                <div className="text-[11px] text-muted">{u.device?.country ? flag(u.device.country) + ' ' : ''}{formatMoney(u.balance || 0)} · {ago(u.lastSeen)}</div>
               </div>
             </button>
           ))}
@@ -205,7 +251,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           {products.map((p: any) => (
             <div key={p.id} className="rounded-2xl border border-white/10 p-3">
               <div className="font-medium">{p.title}</div>
-              <div className="text-xs text-purple-300">{formatMoney(p.price || 0)} · views {p.views || 0}</div>
+              <div className="text-xs text-purple-300">{formatMoney(p.price || 0)}</div>
               <div className="mt-2 flex gap-3">
                 <button type="button" onClick={() => openProduct(p)} className="text-[10px] text-purple-300 underline">Изменить</button>
                 <button type="button" disabled={busy} onClick={() => post('/api/admin/products?id=' + encodeURIComponent(p.id), undefined, 'DELETE')} className="text-[10px] text-red-300 underline">Удалить</button>
@@ -227,7 +273,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           </div>
           {partners.map((p: any) => (
             <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 p-3">
-              <div className="min-w-0 flex-1"><div className="font-medium" style={{ color: p.color }}>{p.ownerName || '—'} × {p.partnerName || p.name}</div><div className="text-[11px] text-muted">{p.title || p.link}</div></div>
+              <div className="min-w-0 flex-1"><div className="font-medium">{p.ownerName || '—'} × {p.partnerName || p.name}</div></div>
               <button type="button" disabled={busy} onClick={() => post('/api/admin/partners?id=' + encodeURIComponent(p.id), undefined, 'DELETE')} className="text-[10px] text-red-300">удалить</button>
             </div>
           ))}
@@ -236,8 +282,6 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
       {tab === 'tickets' && (
         <div className="space-y-3">
-          <input value={supportNick} onChange={e => setSupportNick(e.target.value)} className="input" placeholder="Ник поддержки" />
-          <button type="button" className="btn-ghost text-xs" onClick={() => post('/api/admin/settings', { supportNick })}>Сохранить ник</button>
           {tickets.map((t: any) => (
             <button key={t.id} type="button" onClick={() => setTicket(t)} className="flex w-full justify-between rounded-2xl border border-white/10 p-3 text-left text-sm">
               <span>{t.nick} · {t.subject}</span><span className="text-[10px] text-muted">{t.status}</span>
@@ -252,16 +296,14 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           {withdrawals.map((w: any) => (
             <div key={w.id} className="rounded-2xl border border-white/10 p-3 text-sm">
               <div className="font-medium">{w.nick} · ${w.amount} ({w.kind})</div>
-              <div className="text-[11px] text-muted">{w.status} · {w.tgId}</div>
               {w.status === 'pending' && (
                 <div className="mt-2 flex gap-2">
-                  <button type="button" className="rounded-xl bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-300" onClick={() => post('/api/admin/withdrawals', { id: w.id, action: 'approve' })}>Принять</button>
-                  <button type="button" className="rounded-xl bg-red-500/20 px-3 py-1.5 text-xs text-red-300" onClick={() => post('/api/admin/withdrawals', { id: w.id, action: 'reject' })}>Отклонить</button>
+                  <button type="button" className="rounded-xl bg-emerald-500/20 px-3 py-1.5 text-xs" onClick={() => post('/api/admin/withdrawals', { id: w.id, action: 'approve' })}>Принять</button>
+                  <button type="button" className="rounded-xl bg-red-500/20 px-3 py-1.5 text-xs" onClick={() => post('/api/admin/withdrawals', { id: w.id, action: 'reject' })}>Отклонить</button>
                 </div>
               )}
             </div>
           ))}
-          {withdrawals.length === 0 && <p className="text-sm text-muted">Заявок нет</p>}
         </div>
       )}
 
@@ -270,79 +312,59 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           {visitors.slice(0, 200).map((v: any) => (
             <div key={v.digitalKey || v.ip} className="rounded-2xl border border-white/10 p-3 text-xs">
               <div className="font-mono text-[10px] text-purple-300">{v.digitalKey}</div>
-              <div className="text-muted">{v.country ? flag(v.country) + ' ' : ''}{v.deviceType} · {v.os} · {v.ip} · {ago(v.lastSeen)}</div>
+              <div className="text-muted">{v.country ? flag(v.country) + ' ' : ''}{v.deviceType} · {v.ip} · {ago(v.lastSeen)}</div>
             </div>
           ))}
         </div>
       )}
 
       {tab === 'logs' && (
-        <div className="space-y-3">
-          <span className="text-[10px] text-muted">live 6с</span>
-          <div className="max-h-[65vh] overflow-y-auto rounded-2xl border border-white/10 bg-black/50 p-2 font-mono">
-            {logs.map((l: any) => (
-              <div key={l.id} className="border-b border-white/5 px-3 py-2 text-[11px]">
-                <span className="text-muted">{l.at ? new Date(l.at).toLocaleString() : ''}</span>
-                {' · '}<button type="button" className={l.actor === 'owner' ? 'font-bold text-purple-300' : 'underline'} onClick={() => { const u = users.find((x: any) => x.tgId === l.actor); if (u) openUser(u); }}>{l.actor === 'owner' ? 'Владелец' : l.actor}</button>
-                {' · '}{l.action}
-              </div>
-            ))}
-          </div>
+        <div className="max-h-[65vh] overflow-y-auto rounded-2xl border border-white/10 bg-black/50 p-2 font-mono">
+          {logs.map((l: any) => (
+            <div key={l.id} className="border-b border-white/5 px-3 py-2 text-[11px]">
+              <span className="text-muted">{l.at ? new Date(l.at).toLocaleString() : ''}</span>
+              {' · '}{l.actor === 'owner' ? 'Владелец' : l.actor}{' · '}{LOG_RU[l.action] || l.action}
+            </div>
+          ))}
         </div>
       )}
 
       {tab === 'mail' && (
         <div className="space-y-3 rounded-3xl border border-white/10 p-4">
           <textarea value={mail} onChange={e => setMail(e.target.value)} className="input min-h-[100px]" />
-          <div className="max-h-48 overflow-y-auto rounded-xl border border-white/10 p-2">
-            {users.filter((u: any) => !u.banned).map((u: any) => (
-              <label key={u.tgId} className="flex items-center gap-2 px-2 py-1.5 text-xs">
-                <input type="checkbox" checked={!!pick[u.tgId]} onChange={e => setPick(s => ({ ...s, [u.tgId]: e.target.checked }))} />
-                <span>{u.nick}</span>
-              </label>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <button type="button" disabled={busy || !mail.trim()} className="btn-primary" onClick={() => post('/api/admin/broadcast', { text: mail, ids: Object.keys(pick).filter(k => pick[k]) })}>Выбранным</button>
-            <button type="button" disabled={busy || !mail.trim()} className="btn-ghost" onClick={() => post('/api/admin/broadcast', { text: mail, to: 'all' })}>Всем</button>
-          </div>
+          <button type="button" disabled={busy || !mail.trim()} className="btn-primary" onClick={() => post('/api/admin/broadcast', { text: mail, to: 'all' })}>Всем</button>
         </div>
       )}
 
       {tab === 'settings' && (
         <div className="space-y-3 rounded-3xl border border-white/10 p-4">
-          <input value={siteTitle} onChange={e => setSiteTitle(e.target.value)} className="input" placeholder="Title сайта" />
+          <input value={siteTitle} onChange={e => setSiteTitle(e.target.value)} className="input" placeholder="Title" />
           <select value={theme} onChange={e => setTheme(e.target.value)} className="input">
             <option value="default">Фиолет</option><option value="newyear">Новый год</option><option value="halloween">Хеллоуин</option>
-            <option value="dark">Тёмная</option><option value="blood">Blood</option><option value="glass">Glass</option><option value="modern">Modern</option>
+            <option value="dark">Тёмная</option><option value="blood">Blood</option><option value="glass">Glass</option><option value="modern">Modern</option><option value="brown">Brown</option>
           </select>
-          <input value={refPercent} onChange={e => setRefPercent(e.target.value)} className="input" placeholder="Реф %" />
-          <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={starFirst} onChange={e => setStarFirst(e.target.checked)} /> ★ 1 место</label>
-          <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={showAvatars} onChange={e => setShowAvatars(e.target.checked)} /> Аватарки в топе</label>
+          <select value={style} onChange={e => setStyle(e.target.value)} className="input">
+            <option value="soft">Мягкий UI</option><option value="strict">Строгий</option><option value="comic">Комикс</option><option value="minecraft">Minecraft</option><option value="cyber">Cyber</option>
+          </select>
+          <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={particles} onChange={e => setParticles(e.target.checked)} /> Партиклы</label>
           <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={maintOn} onChange={e => setMaintOn(e.target.checked)} /> Техработы</label>
-          <input value={maintTitle} onChange={e => setMaintTitle(e.target.value)} className="input" placeholder="Заголовок техработ" />
-          <textarea value={maintBody} onChange={e => setMaintBody(e.target.value)} className="input min-h-[50px]" placeholder="Текст техработ" />
-          <input value={cryptoLink} onChange={e => setCryptoLink(e.target.value)} className="input" placeholder="Crypto bot" />
-          <textarea value={cryptoLines} onChange={e => setCryptoLines(e.target.value)} className="input min-h-[50px]" placeholder="Сеть | адрес" />
+          <input value={maintTitle} onChange={e => setMaintTitle(e.target.value)} className="input" placeholder="Техработы title" />
+          <textarea value={maintBody} onChange={e => setMaintBody(e.target.value)} className="input min-h-[50px]" placeholder="Техработы текст" />
           <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={bannerOn} onChange={e => setBannerOn(e.target.checked)} /> Баннер</label>
-          <input value={bannerText} onChange={e => setBannerText(e.target.value)} className="input" placeholder="Баннер текст" />
-          <textarea value={msgBroadcast} onChange={e => setMsgBroadcast(e.target.value)} className="input min-h-[45px]" placeholder="Шаблон рассылки {{text}}" />
-          <textarea value={msgBalance} onChange={e => setMsgBalance(e.target.value)} className="input min-h-[40px]" placeholder="Шаблон баланса" />
-          <textarea value={msgBan} onChange={e => setMsgBan(e.target.value)} className="input min-h-[40px]" placeholder="Шаблон бана" />
-          <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => {
-            const cryptoAddresses = cryptoLines.split('\n').map((l: string) => l.trim()).filter(Boolean).map((line: string) => {
-              const parts = line.split('|').map((s: string) => s.trim());
-              return { network: parts[0] || 'CRYPTO', address: parts[1] || '', note: parts[2] || '' };
-            });
-            post('/api/admin/settings', {
-              cryptoBotLink: cryptoLink, cryptoAddresses,
-              banner: { enabled: bannerOn, text: bannerText, link: bannerLink },
-              siteTitle, theme, refPercent: Number(refPercent) || 10,
-              maintenance: { enabled: maintOn, title: maintTitle, body: maintBody },
-              top: { starFirst, showAvatars, liveMs: 8000 },
-              messages: { balanceUpdate: msgBalance, ban: msgBan, unban: msgUnban, loginKey: msgLogin, broadcast: msgBroadcast }
-            });
-          }}>Сохранить</button>
+          <input value={bannerText} onChange={e => setBannerText(e.target.value)} className="input" placeholder="Баннер" />
+          <textarea value={msgAdd} onChange={e => setMsgAdd(e.target.value)} className="input min-h-[40px]" placeholder="Шаблон пополнения {delta} {balance} {note}" />
+          <textarea value={msgSub} onChange={e => setMsgSub(e.target.value)} className="input min-h-[40px]" placeholder="Шаблон списания" />
+          <textarea value={msgBan} onChange={e => setMsgBan(e.target.value)} className="input min-h-[40px]" placeholder="Шаблон бана {reason}" />
+          <textarea value={msgBroadcast} onChange={e => setMsgBroadcast(e.target.value)} className="input min-h-[40px]" placeholder="Рассылка {text}" />
+          <input value={cryptoLink} onChange={e => setCryptoLink(e.target.value)} className="input" placeholder="Crypto bot" />
+          <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => post('/api/admin/settings', {
+            siteTitle, theme, style, particles,
+            maintenance: { enabled: maintOn, title: maintTitle, body: maintBody },
+            banner: { enabled: bannerOn, text: bannerText, link: bannerLink },
+            cryptoBotLink: cryptoLink,
+            refPercent: Number(refPercent) || 10,
+            messages: { balanceAdd: msgAdd, balanceSub: msgSub, ban: msgBan, broadcast: msgBroadcast }
+          })}>Сохранить</button>
         </div>
       )}
 
@@ -351,49 +373,71 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/25 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
             <div className="mb-3 flex items-center gap-3">
               {user.avatar ? <img src={user.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-500/25">{(user.nick || '?').slice(0, 2)}</div>}
-              <div className="flex-1"><div className="font-semibold">{user.nick}</div></div>
+              <div className="flex-1 font-semibold">{user.nick}</div>
               <button type="button" onClick={() => setUser(null)}>закрыть</button>
             </div>
             <button type="button" className="mb-2 text-[11px] text-purple-300 underline" onClick={() => setOsint(v => !v)}>{osint ? 'Скрыть OSINT' : 'OSINT-ветка'}</button>
             {osint && (
               <div className="mb-3 space-y-1 rounded-2xl border border-white/10 bg-black/50 p-3 font-mono text-[10px]">
                 <div>└ tgId: {user.tgId}</div>
-                <div className="break-all">└ key: {user.digitalKey || '—'}</div>
+                <div className="break-all">└ digitalKey: {user.digitalKey || '—'}</div>
                 <div>└ ip: {user.device?.ip || '—'}</div>
-                <div>└ {user.device?.country ? flag(user.device.country) + ' ' : ''}{user.device?.city || ''}</div>
+                <div>└ prevIps: {(user.prevIps || []).join(', ') || '—'}</div>
+                <div>└ {user.device?.country ? flag(user.device.country) + ' ' : ''}{user.device?.city}</div>
                 <div>└ {user.device?.deviceType} / {user.device?.os} / {user.device?.browser}</div>
-                <div>└ screen {user.device?.screen} · {user.device?.lang} · {user.device?.tz}</div>
-                <div>└ bal {formatMoney(user.balance)} · dep {formatMoney(user.deposit)}</div>
-                <div>└ ref {user.refCode} · by {user.referredBy || '—'}</div>
+                <div>└ screen {user.device?.screen} · {user.device?.lang}</div>
+                <div>└ ua: {String(user.device?.ua || '').slice(0, 60)}</div>
               </div>
             )}
             <div className="space-y-2">
               <input value={nick} onChange={e => setNick(e.target.value)} className="input" placeholder="Ник" />
               <input value={title} onChange={e => setTitle(e.target.value)} className="input" placeholder="Приписка" />
               <div className="flex flex-wrap gap-2">{COLORS.map(c => <button key={c} type="button" onClick={() => setColor(c)} className={'h-8 w-8 rounded-full ' + (color === c ? 'ring-2 ring-white' : '')} style={{ background: c }} />)}</div>
+              <input value={customColor} onChange={e => setCustomColor(e.target.value)} className="input" placeholder="Свой цвет #hex" />
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={crown} onChange={e => setCrown(e.target.checked)} /> Корона</label>
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={glow} onChange={e => setGlow(e.target.checked)} /> Свечение</label>
-              <div className="flex flex-wrap gap-1.5">
-                {ICON_KEYS.map(id => { const m = iconMeta(id); const on = icons.includes(id); return (
-                  <button key={id} type="button" onClick={() => toggleIcon(id)} className={'badge-icon ' + (on ? 'ring-1 ring-white/40' : 'opacity-50')} style={{ color: m.color }}>{m.symbol} {m.label}</button>
-                ); })}
+              <div className="flex flex-wrap gap-1.5">{ICON_KEYS.map(id => { const m = iconMeta(id); return <button key={id} type="button" onClick={() => toggleIcon(id)} className={'badge-icon ' + (icons.includes(id) ? '' : 'opacity-40')} style={{ color: m.color }}>{m.symbol} {m.label}</button>; })}</div>
+              <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => post('/api/admin/user', { tgId: user.tgId, nick, role: { title, color: customColor || color, crown, glow, icons }, password: pass || undefined })}>Сохранить</button>
+              <div className="flex gap-2">
+                <input value={customAmt} onChange={e => setCustomAmt(e.target.value)} className="input" placeholder="Сумма" />
+                <button type="button" className="btn-primary text-xs" onClick={() => post('/api/admin/balance', { tgId: user.tgId, delta: Number(customAmt) || 0, note })}>+бал</button>
+                <button type="button" className="btn-ghost text-xs" onClick={() => post('/api/admin/balance', { tgId: user.tgId, delta: -(Number(customAmt) || 0), note })}>−бал</button>
               </div>
-              <input value={pass} onChange={e => setPass(e.target.value)} type="password" className="input" placeholder="Сброс пароля" />
-              <button type="button" disabled={busy} className="btn-primary w-full" onClick={() => post('/api/admin/user', { tgId: user.tgId, nick, role: { title, color, crown, glow, icons }, password: pass || undefined })}>Сохранить</button>
+              <input value={banReason} onChange={e => setBanReason(e.target.value)} className="input" placeholder="Текст бана" />
+              {!user.banned ? (
+                <button type="button" className="w-full rounded-xl bg-red-600/25 py-2.5 text-sm" onClick={() => post('/api/admin/ban', { tgId: user.tgId, banned: true, reason: banReason, digitalKey: user.digitalKey })}>Бан</button>
+              ) : (
+                <button type="button" className="w-full rounded-xl bg-emerald-600/25 py-2.5 text-sm" onClick={() => post('/api/admin/ban', { tgId: user.tgId, banned: false })}>Разбан</button>
+              )}
             </div>
-            <div className="mt-2 flex gap-2">
-              <input value={customAmt} onChange={e => setCustomAmt(e.target.value)} className="input" placeholder="Сумма" />
-              <button type="button" className="btn-primary text-xs" onClick={() => post('/api/admin/balance', { tgId: user.tgId, delta: Number(customAmt) || 0, note })}>+бал</button>
-              <button type="button" className="btn-ghost text-xs" onClick={() => post('/api/admin/balance', { tgId: user.tgId, delta: -(Number(customAmt) || 0), note })}>−бал</button>
-              <button type="button" className="btn-ghost text-xs" onClick={() => post('/api/admin/balance', { tgId: user.tgId, deposit: Number(customAmt) || 0 })}>деп</button>
+          </div>
+        </div>
+      )}
+
+      {editP && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" onClick={() => setEditP(null)}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/25 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
+            <p className="mb-3 font-medium">{editP.__new || !editP.id ? 'Новый товар' : 'Редактировать'}</p>
+            <div className="space-y-2">
+              <input value={pTitle} onChange={e => setPTitle(e.target.value)} className="input" placeholder="Название *" />
+              <textarea value={pDesc} onChange={e => setPDesc(e.target.value)} className="input min-h-[50px]" placeholder="Описание" />
+              <input value={pPrice} onChange={e => setPPrice(e.target.value)} className="input" placeholder="Цена" />
+              <input value={pCat} onChange={e => setPCat(e.target.value)} className="input" placeholder="Категория" />
+              <textarea value={pImg} onChange={e => setPImg(e.target.value)} className="input min-h-[40px]" placeholder="https картинки (по строке)" />
+              <input value={pNotify} onChange={e => setPNotify(e.target.value)} className="input" placeholder="TG ID продавца/уведа" />
+              <input value={pSeller} onChange={e => setPSeller(e.target.value)} className="input" placeholder="By ник" />
+              <textarea value={pInst} onChange={e => setPInst(e.target.value)} className="input min-h-[50px]" placeholder="Инструкция" />
+              <button type="button" disabled={busy || !pTitle.trim()} className="btn-primary w-full" onClick={() => {
+                const images = pImg.split('\n').map((s: string) => s.trim()).filter(Boolean);
+                post('/api/admin/products', {
+                  id: editP.__new ? undefined : editP.id,
+                  title: pTitle, description: pDesc, price: Number(pPrice) || 0,
+                  category: pCat, stockStatus: pStock, images, image: images[0] || '',
+                  reviewUrl: pReview, notifyTgId: pNotify, sellerNick: pSeller, sellerTgId: pNotify,
+                  instruction: pInst, enabled: true
+                });
+              }}>Сохранить товар</button>
             </div>
-            <input value={note} onChange={e => setNote(e.target.value)} className="input mt-2" placeholder="Коммент" />
-            <input value={banReason} onChange={e => setBanReason(e.target.value)} className="input mt-2" placeholder="Текст бана" />
-            {!user.banned ? (
-              <button type="button" className="mt-2 w-full rounded-xl bg-red-600/25 py-2.5 text-sm text-red-200" onClick={() => post('/api/admin/ban', { tgId: user.tgId, banned: true, reason: banReason, digitalKey: user.digitalKey })}>Бан</button>
-            ) : (
-              <button type="button" className="mt-2 w-full rounded-xl bg-emerald-600/25 py-2.5 text-sm text-emerald-200" onClick={() => post('/api/admin/ban', { tgId: user.tgId, banned: false })}>Разбан</button>
-            )}
           </div>
         </div>
       )}
@@ -401,41 +445,12 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
       {ticket && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" onClick={() => setTicket(null)}>
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/25 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
-            <div className="mb-2 flex justify-between"><b>{ticket.subject}</b><button type="button" onClick={() => setTicket(null)}>x</button></div>
-            <div className="mb-3 max-h-40 space-y-1 overflow-y-auto text-xs">
+            <p className="font-medium">{ticket.subject}</p>
+            <div className="my-2 max-h-40 space-y-1 overflow-y-auto text-xs">
               {(ticket.messages || []).map((m: any, i: number) => (<div key={i}><b>{m.name || m.from}</b>: {m.text}</div>))}
             </div>
             <textarea value={reply} onChange={e => setReply(e.target.value)} className="input min-h-[50px]" />
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className="btn-primary text-xs" onClick={() => post('/api/admin/tickets', { id: ticket.id, reply })}>Ответ</button>
-              <button type="button" className="btn-ghost text-xs" onClick={() => post('/api/admin/tickets', { id: ticket.id, status: 'closed' })}>Закрыть</button>
-              <button type="button" className="btn-ghost text-xs" onClick={() => post('/api/admin/tickets', { id: ticket.id, status: 'paused' })}>Пауза</button>
-              <button type="button" className="text-xs text-red-300" onClick={() => post('/api/admin/tickets?id=' + ticket.id, undefined, 'DELETE')}>Удалить</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {editP !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" onClick={() => setEditP(null)}>
-          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-500/25 bg-[#0d0818] p-5" onClick={e => e.stopPropagation()}>
-            <p className="mb-3 font-medium">{editP?.id ? 'Редактировать' : 'Новый товар'}</p>
-            <div className="space-y-2">
-              <input value={pTitle} onChange={e => setPTitle(e.target.value)} className="input" placeholder="Название *" />
-              <textarea value={pDesc} onChange={e => setPDesc(e.target.value)} className="input min-h-[50px]" placeholder="Описание" />
-              <input value={pPrice} onChange={e => setPPrice(e.target.value)} className="input" placeholder="Цена" />
-              <input value={pCat} onChange={e => setPCat(e.target.value)} className="input" placeholder="Категория" />
-              <select value={pStock} onChange={e => setPStock(e.target.value)} className="input"><option value="in_stock">В наличии</option><option value="preorder">Под заказ</option><option value="out">Нет</option></select>
-              <textarea value={pImg} onChange={e => setPImg(e.target.value)} className="input min-h-[40px]" placeholder="URL картинок" />
-              <input type="file" accept="image/*" multiple onChange={e => onFileImages(e.target.files)} className="text-xs text-muted" />
-              <input value={pNotify} onChange={e => setPNotify(e.target.value)} className="input" placeholder="TG notify" />
-              <input value={pSeller} onChange={e => setPSeller(e.target.value)} className="input" placeholder="By" />
-              <textarea value={pInst} onChange={e => setPInst(e.target.value)} className="input min-h-[50px]" placeholder="Инструкция" />
-              <button type="button" disabled={busy || !pTitle.trim()} className="btn-primary w-full" onClick={() => {
-                const images = pImg.split('\n').map((s: string) => s.trim()).filter(Boolean);
-                post('/api/admin/products', { id: editP?.id, title: pTitle, description: pDesc, price: Number(pPrice) || 0, category: pCat, stockStatus: pStock, images, image: images[0] || '', reviewUrl: pReview, notifyTgId: pNotify, sellerNick: pSeller, instruction: pInst, enabled: true });
-              }}>Сохранить</button>
-            </div>
+            <button type="button" className="btn-primary mt-2 w-full text-xs" onClick={() => post('/api/admin/tickets', { id: ticket.id, reply })}>Ответить</button>
           </div>
         </div>
       )}
