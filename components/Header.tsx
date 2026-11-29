@@ -19,9 +19,13 @@ export function Header({ nick, isAdmin, verified }: { nick?: string; isAdmin?: b
       .then(j => {
         if (j.logo) {
           setLogo(j.logo);
-          let link = document.querySelector("link[rel='icon']") as HTMLLinkElement;
-          if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
-          link.href = j.logo;
+          const setIcon = (rel: string) => {
+            let link = document.querySelector(`link[rel='${rel}']`) as HTMLLinkElement;
+            if (!link) { link = document.createElement('link'); link.rel = rel; document.head.appendChild(link); }
+            link.href = j.logo + '?t=' + Date.now();
+          };
+          setIcon('icon');
+          setIcon('apple-touch-icon');
         }
         if (j.siteTitle) setTitle(String(j.siteTitle).slice(0, 18));
       })
