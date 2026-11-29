@@ -26,7 +26,7 @@ export default async function PublicProfile({ params }: { params: { tgId: string
               <div className="mt-2 flex gap-1">
                 {icons.map(id => {
                   const m = iconMeta(id);
-                  return <span key={id} title={m.label} style={{ color: m.color }}>{m.symbol}</span>;
+                  return <span key={id} title={m.label} style={{ color: m.color }}><span className="inline-block h-4 w-4" dangerouslySetInnerHTML={{ __html: m.svg }} /></span>;
                 })}
               </div>
             </div>

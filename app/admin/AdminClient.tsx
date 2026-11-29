@@ -255,7 +255,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
                   {u.pinned && <span className="text-[10px] text-amber-300">PIN</span>}
                   <span className={u.role?.glow || u.role?.crown ? 'nick-glow font-medium' : 'font-medium'} style={{ color: u.role?.color }}>{u.role?.crown ? '◆ ' : ''}{u.nick}</span>
                   {isVerified(u) && <VerifyBadge size={12} />}
-                  {(u.role?.icons || []).filter((id: string) => id !== 'check' && id !== 'verified').map((id: string) => { const m = iconMeta(id); return <span key={id} className="badge-icon" style={{ color: m.color }}>{m.symbol}</span>; })}
+                  {(u.role?.icons || []).filter((id: string) => id !== 'check' && id !== 'verified').map((id: string) => { const m = iconMeta(id); return <span key={id} className="badge-icon" style={{ color: m.color }}><span className="inline-block h-4 w-4" dangerouslySetInnerHTML={{ __html: m.svg }} /></span>; })}
                   {u.banned && <span className="text-[10px] font-bold text-red-400">BAN</span>}
                 </div>
                 <div className="text-[11px] text-muted">{u.device?.country ? flag(u.device.country) + ' ' : ''}{formatMoney(u.balance || 0)} · {ago(u.lastSeen)}</div>
@@ -515,7 +515,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
               <input value={customColor} onChange={e => setCustomColor(e.target.value)} className="input" placeholder="Свой цвет #hex" />
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={crown} onChange={e => setCrown(e.target.checked)} /> Корона</label>
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={glow} onChange={e => setGlow(e.target.checked)} /> Свечение</label>
-              <div className="flex flex-wrap gap-1.5">{ICON_KEYS.map(id => { const m = iconMeta(id); return <button key={id} type="button" onClick={() => toggleIcon(id)} className={'badge-icon ' + (icons.includes(id) ? '' : 'opacity-40')} style={{ color: m.color }}>{m.symbol} {m.label}</button>; })}</div>
+              <div className="flex flex-wrap gap-1.5">{ICON_KEYS.map(id => { const m = iconMeta(id); return <button key={id} type="button" onClick={() => toggleIcon(id)} className={'badge-icon ' + (icons.includes(id) ? '' : 'opacity-40')} style={{ color: m.color }}><span className="inline-block h-4 w-4" dangerouslySetInnerHTML={{ __html: m.svg }} /> {m.label}</button>; })}</div>
               <div className="flex gap-2">
                 <input id="depAmt" type="number" className="input flex-1" placeholder="Сумма депозита" />
                 <button type="button" className="btn-ghost text-xs" onClick={() => {

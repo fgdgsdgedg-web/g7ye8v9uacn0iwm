@@ -67,7 +67,7 @@ export function TopClient() {
                   const m = iconMeta(id);
                   return (
                     <span key={id} className="badge-icon" style={{ color: m.color, borderColor: m.color + '55' }} title={m.label}>
-                      {m.symbol} {m.label}
+                      <span className="inline-block h-4 w-4" dangerouslySetInnerHTML={{ __html: m.svg }} /> {m.label}
                     </span>
                   );
                 })}
