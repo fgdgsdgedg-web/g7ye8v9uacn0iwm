@@ -38,3 +38,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    await requireAdmin();
+    const id = new URL(req.url).searchParams.get('id');
+    if (id) await redis('hdel', 'news', id);
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  }
+}

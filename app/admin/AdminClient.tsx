@@ -61,6 +61,8 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [editP, setEditP] = useState<any>(null);
   const [auctions, setAuctions] = useState<any[]>([]);
   const [userQ, setUserQ] = useState('');
+  const [promos, setPromos] = useState<any[]>([]);
+  const [newsList, setNewsList] = useState<any[]>([]);
   const [osint, setOsint] = useState(false);
   const [logs, setLogs] = useState(initialLogs);
   const [tickets, setTickets] = useState<any[]>([]);
@@ -130,6 +132,8 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [channelText, setChannelText] = useState('');
 
   useEffect(() => {
+    fetch('/api/admin/promos').then(r => r.json()).then(j => setPromos(j.promos || [])).catch(() => {});
+    fetch('/api/admin/news').then(r => r.json()).then(j => setNewsList(j.news || [])).catch(() => {});
     fetch('/api/admin/auctions').then(r => r.json()).then(j => setAuctions(j.auctions || [])).catch(() => {});
     if (tab !== 'logs') return;
     const id = setInterval(() => {
@@ -416,11 +420,27 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 {tab === 'promos' && (
   <div className="space-y-3">
     <button type="button" className="btn-primary" onClick={async () => {
-      const code = prompt('Код промо');
-      const percent = prompt('Процент скидки');
-      if (code) await post('/api/admin/promos', { code, percent: Number(percent) || 10 });
+      const code = prompt('Код');
+      const percent = prompt('Процент');
+      const uses = prompt('Кол-во активаций');
+      const productId = prompt('ID товара (пусто = все)');
+      if (code) {
+        await post('/api/admin/promos', { code, percent: Number(percent)||10, uses: Number(uses)||100, productId });
+        const r = await fetch('/api/admin/promos'); const j = await r.json(); setPromos(j.promos||[]);
+      }
     }}>+ Промокод</button>
-    <p className="text-xs text-muted">Промокоды создаются и применяются при покупке</p>
+    {promos.map(pr => (
+      <div key={pr.id} className="flex items-center justify-between rounded-xl border p-3">
+        <div>
+          <div className="font-medium">{pr.code} · {pr.percent}%</div>
+          <div className="text-xs text-muted">{pr.used||0}/{pr.uses} · товар: {pr.productId||'все'}</div>
+        </div>
+        <button type="button" className="btn-ghost text-xs text-red-300" onClick={async () => {
+          await fetch('/api/admin/promos?id='+pr.id, { method: 'DELETE' });
+          setPromos(prev => prev.filter(x => x.id !== pr.id));
+        }}>Удалить</button>
+      </div>
+    ))}
   </div>
 )}
 {tab === 'news' && (
@@ -428,8 +448,30 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
     <button type="button" className="btn-primary" onClick={async () => {
       const title = prompt('Заголовок');
       const text = prompt('Текст');
-      if (title) await post('/api/admin/news', { title, text });
+      if (title) {
+        await post('/api/admin/news', { title, text });
+        const r = await fetch('/api/admin/news'); const j = await r.json(); setNewsList(j.news||[]);
+      }
     }}>+ Новость</button>
+    {newsList.map(n => (
+      <div key={n.id} className="flex items-center justify-between rounded-xl border p-3">
+        <div>
+          <div className="font-medium">{n.title}</div>
+          <div className="text-xs text-muted">{new Date(n.at).toLocaleString()}</div>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-ghost text-xs" onClick={async () => {
+            const title = prompt('Новый заголовок', n.title);
+            const text = prompt('Новый текст', n.text);
+            if (title) { await post('/api/admin/news', { id: n.id, title, text }); location.reload(); }
+          }}>Изменить</button>
+          <button type="button" className="btn-ghost text-xs text-red-300" onClick={async () => {
+            await fetch('/api/admin/news?id='+n.id, { method: 'DELETE' });
+            setNewsList(prev => prev.filter(x => x.id !== n.id));
+          }}>Удалить</button>
+        </div>
+      </div>
+    ))}
   </div>
 )}
 {tab === 'settings' && (
