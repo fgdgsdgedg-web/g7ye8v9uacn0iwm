@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './styles-extra.css';
 import { Tracker } from '@/components/Tracker';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { BanGuard } from '@/components/BanGuard';

@@ -1,0 +1,96 @@
+.fx-pumpkin-shape {
+  position: absolute;
+  width: 22px;
+  height: 18px;
+  border-radius: 40% 40% 45% 45%;
+  background: radial-gradient(circle at 30% 40%, #ff9f1a, #d35400 70%);
+  box-shadow: 0 0 10px rgba(255, 120, 0, 0.35);
+  animation: bob 5s ease-in-out infinite;
+}
+.fx-pumpkin-shape::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 4px;
+  height: 6px;
+  margin-left: -2px;
+  background: #3d6b2a;
+  border-radius: 2px;
+}
+
+html[data-theme="newyear"] .btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+html[data-theme="newyear"] .btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.9) 1px, transparent 1.5px);
+  background-size: 12px 12px;
+  opacity: 0.22;
+  animation: btnSnow 8s linear infinite;
+  pointer-events: none;
+}
+@keyframes btnSnow {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 48px; }
+}
+
+html[data-style="strict"] .rounded-2xl,
+html[data-style="strict"] .rounded-3xl,
+html[data-style="strict"] .rounded-xl,
+html[data-style="strict"] .btn-primary,
+html[data-style="strict"] .btn-ghost,
+html[data-style="strict"] .input {
+  border-radius: 4px !important;
+}
+
+html[data-style="comic"] body {
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive, system-ui !important;
+}
+html[data-style="comic"] .btn-primary {
+  border: 3px solid #fff !important;
+  box-shadow: 4px 4px 0 #000 !important;
+}
+
+html[data-style="minecraft"] body {
+  font-family: "Courier New", monospace !important;
+  image-rendering: pixelated;
+}
+html[data-style="minecraft"] .rounded-2xl,
+html[data-style="minecraft"] .rounded-3xl,
+html[data-style="minecraft"] .btn-primary,
+html[data-style="minecraft"] .input {
+  border-radius: 0 !important;
+  border-width: 2px !important;
+  box-shadow: 3px 3px 0 rgba(0,0,0,0.5) !important;
+}
+
+html[data-style="cyber"] body {
+  font-family: "JetBrains Mono", monospace !important;
+}
+html[data-style="cyber"] .btn-primary {
+  background: linear-gradient(90deg, #00ff9d, #00b3ff) !important;
+  color: #000 !important;
+  box-shadow: 0 0 20px rgba(0, 255, 157, 0.35) !important;
+}
+html[data-style="cyber"] .input:focus {
+  border-color: #00ff9d !important;
+  box-shadow: 0 0 0 2px rgba(0, 255, 157, 0.25) !important;
+}
+
+.admin-nav-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.animate-slide-up {
+  animation: slideUpSoft 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes slideUpSoft {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
