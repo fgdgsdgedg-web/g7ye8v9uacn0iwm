@@ -23,7 +23,17 @@ export const ROLE_ICONS: Record<string, { label: string; color: string; symbol: 
   early: { label: 'Early', color: '#818cf8', symbol: '◇' },
   bot: { label: 'Бот', color: '#64748b', symbol: '▣' },
   og: { label: 'OG', color: '#f59e0b', symbol: '◆' },
-  ghost: { label: 'Ghost', color: '#cbd5e1', symbol: '○' }
+  ghost: { label: 'Ghost', color: '#cbd5e1', symbol: '○' },
+  check: { label: 'Галочка', color: '#22d3ee', symbol: '✓' },
+  fire: { label: 'Fire', color: '#ef4444', symbol: '▲' },
+  ice: { label: 'Ice', color: '#67e8f9', symbol: '❄' },
+  gold: { label: 'Gold', color: '#fbbf24', symbol: '●' },
+  diamond: { label: 'Diamond', color: '#a5f3fc', symbol: '◆' },
+  shield: { label: 'Shield', color: '#86efac', symbol: '▣' },
+  rocket: { label: 'Rocket', color: '#c4b5fd', symbol: '▲' },
+  heart: { label: 'Heart', color: '#fb7185', symbol: '♥' },
+  moon: { label: 'Moon', color: '#e2e8f0', symbol: '☾' },
+  sun: { label: 'Sun', color: '#fde047', symbol: '☀' }
 };
 
 export function iconMeta(id: string) {

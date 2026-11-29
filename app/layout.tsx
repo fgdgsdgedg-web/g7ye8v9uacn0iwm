@@ -9,6 +9,7 @@ import { DevtoolsGuard } from '@/components/DevtoolsGuard';
 import { LivingBg } from '@/components/LivingBg';
 import { ThemeFx } from '@/components/ThemeFx';
 import { Banner } from '@/components/Banner';
+import { Footer } from '@/components/Footer';
 
 export const metadata: Metadata = {
   title: 'Furry Market',
@@ -27,7 +28,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <BanGuard />
         <MaintenanceGuard />
         <DevtoolsGuard />
-        <div className="relative z-10">{children}</div>
+        <div className="relative z-10 flex min-h-screen flex-col">
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </div>
         <Banner />
       </body>
     </html>
