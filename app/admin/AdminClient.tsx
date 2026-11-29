@@ -402,7 +402,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
           <div className="space-y-2">
             <p className="text-[11px] uppercase text-muted">Тема / стиль</p>
-            <select value={theme} onChange={e => { setTheme(e.target.value); previewTheme(e.target.value); }} onChange={e => setTheme(e.target.value)} className="input">
+            <select value={theme} onChange={e => { setTheme(e.target.value); previewTheme(e.target.value); }} className="input">
               <option value="default">Фиолет</option>
               <option value="newyear">Новый год</option>
               <option value="halloween">Хеллоуин</option>
