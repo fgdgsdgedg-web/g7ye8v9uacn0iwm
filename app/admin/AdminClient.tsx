@@ -411,6 +411,25 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   </div>
 )}
 
+{tab === 'promos' && (
+  <div className="space-y-3">
+    <button type="button" className="btn-primary" onClick={async () => {
+      const code = prompt('Код промо');
+      const percent = prompt('Процент скидки');
+      if (code) await post('/api/admin/promos', { code, percent: Number(percent) || 10 });
+    }}>+ Промокод</button>
+    <p className="text-xs text-muted">Промокоды создаются и применяются при покупке</p>
+  </div>
+)}
+{tab === 'news' && (
+  <div className="space-y-3">
+    <button type="button" className="btn-primary" onClick={async () => {
+      const title = prompt('Заголовок');
+      const text = prompt('Текст');
+      if (title) await post('/api/admin/news', { title, text });
+    }}>+ Новость</button>
+  </div>
+)}
 {tab === 'settings' && (
         <div className="space-y-4 rounded-3xl border border-white/10 p-4">
           <div className="space-y-2">
