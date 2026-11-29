@@ -419,25 +419,27 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 
 {tab === 'promos' && (
   <div className="space-y-3">
-    <button type="button" className="btn-primary" onClick={async () => {
-      const code = prompt('Код');
-      const percent = prompt('Процент');
-      const uses = prompt('Кол-во активаций');
-      const productId = prompt('ID товара (пусто = все)');
-      if (code) {
-        await post('/api/admin/promos', { code, percent: Number(percent)||10, uses: Number(uses)||100, productId });
-        location.reload();
-      }
-    }}>+ Промокод</button>
-    {promos.map(pr => (
-      <div key={pr.id} className="flex items-center justify-between rounded-xl border p-3">
+    <form className="space-y-2 rounded-xl border p-3" onSubmit={async e => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      await post('/api/admin/promos', { code: fd.get('code'), percent: Number(fd.get('percent')), maxUses: Number(fd.get('uses')), productId: fd.get('productId') });
+      location.reload();
+    }}>
+      <input name="code" className="input" placeholder="Код" required />
+      <input name="percent" type="number" className="input" placeholder="Процент" defaultValue="10" />
+      <input name="uses" type="number" className="input" placeholder="Активаций" defaultValue="100" />
+      <input name="productId" className="input" placeholder="ID товара (пусто = все)" />
+      <button type="submit" className="btn-primary">Создать промокод</button>
+    </form>
+    {Object.entries(promos || {}).map(([code, pr]: any) => (
+      <div key={code} className="flex items-center justify-between rounded-xl border p-3">
         <div>
-          <div className="font-medium">{pr.code} · {pr.percent}%</div>
-          <div className="text-xs text-muted">{pr.used||0}/{pr.uses} · товар: {pr.productId||'все'}</div>
+          <div className="font-medium">{code} · {pr.percent}%</div>
+          <div className="text-xs text-muted">{pr.used||0}/{pr.maxUses||'∞'} · товар: {pr.productId||'все'}</div>
         </div>
         <button type="button" className="btn-ghost text-xs text-red-300" onClick={async () => {
-          await fetch('/api/admin/promos?id='+pr.id, { method: 'DELETE' });
-          setPromos(prev => prev.filter(x => x.id !== pr.id));
+          await fetch('/api/admin/promos?code='+code, { method: 'DELETE' });
+          location.reload();
         }}>Удалить</button>
       </div>
     ))}
@@ -445,14 +447,16 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 )}
 {tab === 'news' && (
   <div className="space-y-3">
-    <button type="button" className="btn-primary" onClick={async () => {
-      const title = prompt('Заголовок');
-      const text = prompt('Текст');
-      if (title) {
-        await post('/api/admin/news', { title, text });
-        const r = await fetch('/api/admin/news'); const j = await r.json(); setNewsList(j.news||[]);
-      }
-    }}>+ Новость</button>
+    <form className="space-y-2 rounded-xl border p-3" onSubmit={async e => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      await post('/api/admin/news', { title: fd.get('title'), text: fd.get('text') });
+      location.reload();
+    }}>
+      <input name="title" className="input" placeholder="Заголовок" required />
+      <textarea name="text" className="input" placeholder="Текст" />
+      <button type="submit" className="btn-primary">Добавить новость</button>
+    </form>
     {newsList.map(n => (
       <div key={n.id} className="flex items-center justify-between rounded-xl border p-3">
         <div>
