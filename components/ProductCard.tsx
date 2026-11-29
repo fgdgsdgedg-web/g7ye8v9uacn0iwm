@@ -24,7 +24,7 @@ export function ProductCard({ product }: { product: Product }) {
         ) : (
           <div className="flex h-full items-center justify-center text-muted">
             <span className="text-4xl opacity-20">📦</span>
-          </div>
+          {product.sellerNick && <div className="text-xs text-muted mt-1">by {product.sellerNick}</div>}</div>
         )}
         {free && (
           <span className="absolute left-2 top-2 rounded-full bg-green-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-green-400">

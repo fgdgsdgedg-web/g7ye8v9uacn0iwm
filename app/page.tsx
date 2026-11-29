@@ -32,7 +32,7 @@ export default async function HomePage() {
             Каталог
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Легальные цифровые товары. Оплата с баланса или криптой.
+            Цифровые товары и услуги.
           </p>
         </div>
 
