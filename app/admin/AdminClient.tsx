@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/utils';
 import { ROLE_ICONS, iconMeta } from '@/lib/icons';
 import { VerifyBadge } from '@/components/VerifyBadge';
 
-type Tab = 'overview' | 'users' | 'products' | 'partners' | 'visitors' | 'logs' | 'mail' | 'tickets' | 'withdrawals' | 'settings' | 'security' | 'auctions';
+type Tab = 'overview' | 'users' | 'products' | 'promos' | 'news' | 'partners' | 'visitors' | 'logs' | 'mail' | 'tickets' | 'withdrawals' | 'settings' | 'security' | 'auctions';
 
 function ago(ts?: number) {
   if (!ts) return '—';
@@ -210,7 +210,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const nav: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Обзор' }, { id: 'users', label: 'Юзеры' }, { id: 'products', label: 'Товары' },
     { id: 'partners', label: 'Партнёры' }, { id: 'tickets', label: 'Тикеты' }, { id: 'withdrawals', label: 'Выводы' },
-    { id: 'visitors', label: 'Гости' }, { id: 'logs', label: 'Логи' }, { id: 'mail', label: 'Рассылка' }, { id: 'security', label: 'Безопасность' }, { id: 'auctions', label: 'Аукционы' }, { id: 'settings', label: 'Настройки' }
+    { id: 'visitors', label: 'Гости' }, { id: 'logs', label: 'Логи' }, { id: 'mail', label: 'Рассылка' }, { id: 'security', label: 'Безопасность' }, { id: 'auctions', label: 'Аукционы' }, { id: 'promos', label: 'Промо' }, { id: 'news', label: 'Новости' }, { id: 'settings', label: 'Настройки' }
   ];
 
   return (
