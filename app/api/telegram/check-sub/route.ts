@@ -19,16 +19,20 @@ function normalizeChatId(input: string): string {
 async function isMember(botToken: string, chatId: string, userId: string): Promise<boolean> {
   try {
     const id = normalizeChatId(chatId);
-    if (!id) return false;
+    if (!id) return true; // skip invalid
     const r = await fetch(
       `https://api.telegram.org/bot${botToken}/getChatMember?chat_id=${encodeURIComponent(id)}&user_id=${userId}`
     );
     const j = await r.json();
-    if (!j.ok) return false;
+    if (!j.ok) {
+      // bot not admin or channel not found — don't block user
+      console.log('subcheck fail', id, j.description);
+      return true;
+    }
     const status = j.result?.status;
     return ['creator', 'administrator', 'member', 'restricted'].includes(status);
   } catch {
-    return false;
+    return true;
   }
 }
 
