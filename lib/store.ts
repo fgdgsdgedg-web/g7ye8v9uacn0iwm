@@ -6,9 +6,18 @@ export type User = {
   tgId: string;
   nick: string;
   avatar?: string;
+  avatarUrl?: string;
   balance: number;
   deposit: number;
-  role?: { color?: string; font?: string; crown?: boolean; title?: string; icon?: string };
+  role?: {
+    color?: string;
+    font?: string;
+    crown?: boolean;
+    glow?: boolean;
+    title?: string;
+    icon?: string;
+    icons?: string[];
+  };
   banned?: boolean;
   banReason?: string;
   createdAt: number;
@@ -21,6 +30,8 @@ export type User = {
   refEarned?: number;
   secretHash?: string;
   needsPassword?: boolean;
+  totpSecret?: string;
+  totpEnabled?: boolean;
 };
 
 export type Product = {
@@ -67,7 +78,7 @@ export type SiteSettings = {
     buttons: { text: string; url: string }[];
   };
   siteTitle?: string;
-  theme?: 'default' | 'newyear' | 'halloween' | 'dark' | 'blood' | 'glass' | 'modern';
+  theme?: 'default' | 'newyear' | 'halloween' | 'dark' | 'blood' | 'glass' | 'modern' | 'brown';
   refPercent?: number;
   refBonusText?: string;
   messages?: {
@@ -79,6 +90,7 @@ export type SiteSettings = {
   };
   maintenance?: { enabled: boolean; title: string; body: string };
   supportNick?: string;
+  top?: { showAvatars?: boolean; starFirst?: boolean; liveMs?: number };
 };
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -98,7 +110,8 @@ const DEFAULT_SETTINGS: SiteSettings = {
     broadcast: '📢 <b>Сообщение от администрации</b>\n\n{text}'
   },
   maintenance: { enabled: false, title: 'Технические работы', body: 'Сайт временно недоступен.' },
-  supportNick: 'Support'
+  supportNick: 'Support',
+  top: { showAvatars: true, starFirst: true, liveMs: 8000 }
 };
 
 function parseVal(v: any): any | null {
