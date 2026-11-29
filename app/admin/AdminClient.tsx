@@ -234,7 +234,8 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
       )}
 
       {tab === 'users' && (
-      <input value={userQ} onChange={e => setUserQ(e.target.value)} className="input mb-3" placeholder="Поиск по нику или TG ID" />
+      <div className="space-y-4">
+      <input value={userQ} onChange={e => setUserQ(e.target.value)} className="input" placeholder="Поиск по нику или TG ID" />
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск" className="input flex-1" />
@@ -265,6 +266,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
             </button>
           ))}
         </div>
+      </div>
       )}
 
       {tab === 'products' && (
