@@ -9,20 +9,11 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const session = await getSession();
-  if (!session) const today = new Date().toISOString().slice(0, 10);
-  if (user && user.lastSeen) {
-    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
-    if (last !== today) {
-      (user as any).streak = ((user as any).streak || 0) + 1;
-      await saveUser(user);
-    }
-  }
-  return NextResponse.json({ user: null, banned: false });
+  if (!session) return NextResponse.json({ user: null, banned: false });
 
   let user = await getUser(session.tgId);
   const adminId = String(adminTgId() || process.env.TELEGRAM_ADMIN_ID || '');
 
-  // owner never stays banned
   if (user && adminId && user.tgId === adminId) {
     if (user.banned) {
       user.banned = false;
@@ -33,7 +24,6 @@ export async function GET() {
     }
   }
 
-  // also check redis ban sets (hardware / key)
   let keyBanned = false;
   if (user?.digitalKey) {
     const m = await redis('sismember', 'banned_keys', user.digitalKey);
@@ -48,15 +38,7 @@ export async function GET() {
       user.banReason = user.banReason || 'Бан (ключ/устройство)';
       await saveUser(user);
     }
-    const today = new Date().toISOString().slice(0, 10);
-  if (user && user.lastSeen) {
-    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
-    if (last !== today) {
-      (user as any).streak = ((user as any).streak || 0) + 1;
-      await saveUser(user);
-    }
-  }
-  return NextResponse.json({
+    return NextResponse.json({
       banned: true,
       banReason: user.banReason || 'Заблокирован',
       user: {
@@ -71,15 +53,7 @@ export async function GET() {
   }
 
   if (!user) {
-    const today = new Date().toISOString().slice(0, 10);
-  if (user && user.lastSeen) {
-    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
-    if (last !== today) {
-      (user as any).streak = ((user as any).streak || 0) + 1;
-      await saveUser(user);
-    }
-  }
-  return NextResponse.json({
+    return NextResponse.json({
       banned: false,
       isAdmin: !!(adminId && session.tgId === adminId),
       user: {
@@ -93,14 +67,15 @@ export async function GET() {
     });
   }
 
+  // streak
   const today = new Date().toISOString().slice(0, 10);
-  if (user && user.lastSeen) {
-    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
-    if (last !== today) {
-      (user as any).streak = ((user as any).streak || 0) + 1;
-      await saveUser(user);
-    }
+  const lastDay = user.lastSeen ? new Date(user.lastSeen).toISOString().slice(0, 10) : '';
+  if (lastDay && lastDay !== today) {
+    (user as any).streak = ((user as any).streak || 0) + 1;
   }
+  user.lastSeen = Date.now();
+  await saveUser(user);
+
   return NextResponse.json({
     banned: false,
     isAdmin: !!(adminId && user.tgId === adminId),
@@ -112,11 +87,11 @@ export async function GET() {
       deposit: user.deposit,
       role: user.role,
       banned: false,
-      banReason: undefined,
       hideFromTop: !!user.hideFromTop,
       refCode: user.refCode,
       refCount: user.refCount,
-      refEarned: user.refEarned
+      refEarned: user.refEarned,
+      streak: (user as any).streak || 0
     }
   });
 }
