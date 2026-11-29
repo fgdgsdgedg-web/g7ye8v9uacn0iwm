@@ -323,7 +323,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
         <div className="space-y-3">
           {withdrawals.map((w: any) => (
             <div key={w.id} className="rounded-2xl border border-white/10 p-3 text-sm">
-              <div className="font-medium">{w.nick} · ${w.amount} ({w.kind})</div>
+              <div className="font-medium">{w.nick} · ${w.amount} ({w.kind})</div><div className="text-xs text-muted">ID: {w.tgId}</div>
               {w.status === 'pending' && (
                 <div className="mt-2 flex gap-2">
                   <button type="button" className="rounded-xl bg-emerald-500/20 px-3 py-1.5 text-xs" onClick={() => post('/api/admin/withdrawals', { id: w.id, action: 'approve' })}>Принять</button>
