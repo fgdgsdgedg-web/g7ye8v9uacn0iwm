@@ -147,7 +147,11 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
                   <p className="text-xs break-all">Секрет: {totpSecret}</p>
                   <input value={totpCode} onChange={e => setTotpCode(e.target.value)} className="input" placeholder="Код из приложения" />
                   <button type="button" className="btn-primary text-xs" onClick={confirm2fa}>Подтвердить</button>
-                </div>
+                <button type="button" className="btn-ghost mt-4 text-xs text-red-300" onClick={async () => {
+          await fetch('/api/auth/logout', { method: 'POST' });
+          location.href = '/login';
+        }}>Выйти</button>
+      </div>
               )}
             </div>
                     </div>
