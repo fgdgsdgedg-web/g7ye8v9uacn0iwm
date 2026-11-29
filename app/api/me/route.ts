@@ -9,7 +9,15 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ user: null, banned: false });
+  if (!session) const today = new Date().toISOString().slice(0, 10);
+  if (user && user.lastSeen) {
+    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
+    if (last !== today) {
+      (user as any).streak = ((user as any).streak || 0) + 1;
+      await saveUser(user);
+    }
+  }
+  return NextResponse.json({ user: null, banned: false });
 
   let user = await getUser(session.tgId);
   const adminId = String(adminTgId() || process.env.TELEGRAM_ADMIN_ID || '');
@@ -40,7 +48,15 @@ export async function GET() {
       user.banReason = user.banReason || 'Бан (ключ/устройство)';
       await saveUser(user);
     }
-    return NextResponse.json({
+    const today = new Date().toISOString().slice(0, 10);
+  if (user && user.lastSeen) {
+    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
+    if (last !== today) {
+      (user as any).streak = ((user as any).streak || 0) + 1;
+      await saveUser(user);
+    }
+  }
+  return NextResponse.json({
       banned: true,
       banReason: user.banReason || 'Заблокирован',
       user: {
@@ -55,7 +71,15 @@ export async function GET() {
   }
 
   if (!user) {
-    return NextResponse.json({
+    const today = new Date().toISOString().slice(0, 10);
+  if (user && user.lastSeen) {
+    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
+    if (last !== today) {
+      (user as any).streak = ((user as any).streak || 0) + 1;
+      await saveUser(user);
+    }
+  }
+  return NextResponse.json({
       banned: false,
       isAdmin: !!(adminId && session.tgId === adminId),
       user: {
@@ -69,6 +93,14 @@ export async function GET() {
     });
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+  if (user && user.lastSeen) {
+    const last = new Date(user.lastSeen).toISOString().slice(0, 10);
+    if (last !== today) {
+      (user as any).streak = ((user as any).streak || 0) + 1;
+      await saveUser(user);
+    }
+  }
   return NextResponse.json({
     banned: false,
     isAdmin: !!(adminId && user.tgId === adminId),

@@ -102,6 +102,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [bannerLink, setBannerLink] = useState(settings?.banner?.link || '');
   const [siteTitle, setSiteTitle] = useState(settings?.siteTitle || 'Furry Market');
   const [logo, setLogo] = useState(settings?.logo || '');
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [theme, setTheme] = useState(settings?.theme || 'default');
   function previewTheme(t: string) {
     document.documentElement.setAttribute('data-theme', t);
