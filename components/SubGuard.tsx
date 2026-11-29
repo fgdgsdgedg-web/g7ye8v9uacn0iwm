@@ -40,9 +40,8 @@ export function SubGuard() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-3xl border border-[var(--accent,#a78bfa)]/40 bg-[#0d0818]/95 p-6 text-center shadow-2xl">
-        <p className="text-lg font-semibold">⚠️ Сначала подпишись</p>
-        <p className="mt-2 text-sm text-muted">Бот мониторит подписку. Без неё доступ закрыт:</p>
+      <div className="w-full max-w-md rounded-3xl border border-[var(--accent)]/40 bg-[var(--card,#0d0818)]/95 p-6 text-center shadow-2xl">
+        <p className="text-lg font-semibold">Подпишись на каналы</p>
         <div className="mt-4 space-y-2">
           {missing.map(ch => (
             <a
@@ -52,7 +51,7 @@ export function SubGuard() {
               rel="noreferrer"
               className="btn-primary block w-full text-center"
             >
-              Подписаться · {ch.replace(/^https?:\/\/t\.me\//, '@')}
+              Подписаться · {ch.replace(/^https?:\/\/t\.me\//i, '@').replace(/^@/, '@')}
             </a>
           ))}
         </div>
@@ -61,7 +60,7 @@ export function SubGuard() {
           className="btn-primary mt-5 w-full"
           onClick={() => location.reload()}
         >
-          Я подписался — проверить
+          Проверить подписку
         </button>
       </div>
     </div>
