@@ -70,6 +70,20 @@ export async function POST(req: NextRequest) {
     const sett = await getSettings();
     // optional owner notify via crypto settings ignore
 
+    
+    // auto loyalty badge
+    try {
+      const spent = (user as any).totalSpent || 0;
+      let badge = 'newbie';
+      if (spent >= 500) badge = 'gold';
+      else if (spent >= 200) badge = 'silver';
+      else if (spent >= 50) badge = 'bronze';
+      if (!(user.role?.icons || []).includes(badge)) {
+        user.role = user.role || { icons: [] };
+        user.role.icons = [...(user.role.icons || []), badge];
+        await saveUser(user);
+      }
+    } catch {}
     await addLog({
       actor: session.tgId,
       action: 'purchase',
