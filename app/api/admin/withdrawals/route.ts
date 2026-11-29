@@ -15,6 +15,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  // 2FA gate placeholder — full check in next layer
   try {
     await requireAdmin();
     const body = await req.json();
