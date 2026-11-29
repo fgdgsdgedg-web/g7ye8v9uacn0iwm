@@ -441,3 +441,12 @@ export async function isNickTaken(nick: string, exceptTgId?: string): Promise<bo
 }
 
 export { hasRedis };
+
+
+export function loyaltyLevel(totalSpent: number): { name: string; icon: string } {
+  if (totalSpent >= 500) return { name: 'Золото', icon: 'gold' };
+  if (totalSpent >= 200) return { name: 'Серебро', icon: 'silver' };
+  if (totalSpent >= 50) return { name: 'Бронза', icon: 'bronze' };
+  if (totalSpent >= 10) return { name: 'Новичок', icon: 'newbie' };
+  return { name: 'Нуб', icon: 'noob' };
+}
