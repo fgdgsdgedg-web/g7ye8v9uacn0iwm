@@ -8,7 +8,7 @@ export type User = {
   avatar?: string;
   balance: number;
   deposit: number;
-  role?: { color?: string; font?: string; crown?: boolean };
+  role?: { color?: string; font?: string; crown?: boolean; title?: string; icon?: string };
   banned?: boolean;
   banReason?: string;
   createdAt: number;
@@ -40,6 +40,10 @@ export type Product = {
   createdAt: number;
   updatedAt: number;
   sales: number;
+  views?: number;
+  viewsToday?: number;
+  salesToday?: number;
+  viewsTodayDate?: string;
 };
 
 export type LogEntry = {
@@ -62,13 +66,33 @@ export type SiteSettings = {
     durationSec: number;
     buttons: { text: string; url: string }[];
   };
+  siteTitle?: string;
+  theme?: 'default' | 'newyear' | 'halloween' | 'dark' | 'blood' | 'glass' | 'modern';
+  refPercent?: number;
+  refBonusText?: string;
+  messages?: {
+    balanceUpdate?: string;
+    ban?: string;
+    unban?: string;
+    loginKey?: string;
+  };
 };
 
 const DEFAULT_SETTINGS: SiteSettings = {
   cryptoBotLink: '',
   cryptoAddresses: [],
   banner: { enabled: false, text: '' },
-  ad: { enabled: false, title: '', description: '', image: '', durationSec: 30, buttons: [] }
+  ad: { enabled: false, title: '', description: '', image: '', durationSec: 30, buttons: [] },
+  siteTitle: 'Furry Market',
+  theme: 'default',
+  refPercent: 10,
+  refBonusText: 'Вас пригласил {nick}. На первое пополнение — бонус по реф-программе.',
+  messages: {
+    balanceUpdate: '💎 <b>Баланс обновлён</b>\n\nROOT изменил баланс: <b>{delta} USD</b>\nТекущий: <b>${balance}</b>\n{note}',
+    ban: '⛔ <b>Блокировка</b>\n\n{reason}',
+    unban: '✅ Блокировка снята.',
+    loginKey: '🔐 <b>{mode} · {title}</b>\n\nКлюч:\n<code>{key}</code>\n\nСкопируй и вставь на сайте.\nБот: @{bot}\nДействует 5 минут.'
+  }
 };
 
 function parseVal(v: any): any | null {
@@ -133,7 +157,9 @@ export async function updateBalance(tgId: string, delta: number, actor: string):
   if (delta > 0 && u.referredBy && actor === 'owner') {
     const ref = await getUser(u.referredBy);
     if (ref) {
-      const bonus = +(delta * 0.1).toFixed(2);
+      const sett = await getSettings();
+      const pct = (sett.refPercent ?? 10) / 100;
+      const bonus = +(delta * pct).toFixed(2);
       ref.balance = +(ref.balance + bonus).toFixed(2);
       ref.refEarned = +((ref.refEarned || 0) + bonus).toFixed(2);
       await saveUser(ref);
@@ -191,7 +217,14 @@ export async function recordPurchase(tgId: string, productId: string, price: num
   await redis('ltrim', `orders:${tgId}`, 0, 199);
   const p = await getProduct(productId);
   if (p) {
+    const d = new Date().toISOString().slice(0, 10);
+    if (p.viewsTodayDate !== d) {
+      p.salesToday = 0;
+      p.viewsToday = p.viewsToday || 0;
+      p.viewsTodayDate = d;
+    }
     p.sales = (p.sales || 0) + 1;
+    p.salesToday = (p.salesToday || 0) + 1;
     await saveProduct(p);
   }
   await addLog({ actor: tgId, action: 'purchase', meta: { productId, price, orderId: id } });
