@@ -392,3 +392,20 @@ html[data-theme="furros"] .rounded-3xl {
   backdrop-filter: blur(12px);
   border: 1px solid rgba(139, 92, 246, 0.15) !important;
 }
+
+
+/* Force theme everywhere */
+html[data-theme] body,
+html[data-theme] main,
+html[data-theme] .glass {
+  background-color: var(--bg) !important;
+  color: var(--text) !important;
+}
+html[data-theme] .btn-primary,
+html[data-theme] button.bg-purple-500,
+html[data-theme] .bg-purple-600 {
+  background: linear-gradient(135deg, var(--accent), var(--accent2)) !important;
+}
+html[data-theme] a, html[data-theme] .text-purple-300, html[data-theme] .text-purple-400 {
+  color: var(--accent) !important;
+}
