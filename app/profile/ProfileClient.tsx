@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { formatMoney } from '@/lib/utils';
 import { ProfileCard } from '@/components/ProfileCard';
+import { VerifyPanel } from './VerifyPanel';
 
 export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
   const [nick, setNick] = useState(user?.nick || '');
@@ -96,6 +97,8 @@ export function ProfileClient({ user, orders }: { user: any; orders: any[] }) {
       />
 
       {msg && <p className="text-center text-xs text-purple-200">{msg}</p>}
+
+      <VerifyPanel />
 
       <button type="button" disabled={busy} onClick={toggleTop} className="btn-ghost w-full text-xs">
         {hideTop ? 'Вернуться в топ' : 'Скрыть себя из топа'}
