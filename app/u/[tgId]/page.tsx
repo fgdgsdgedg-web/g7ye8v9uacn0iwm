@@ -32,7 +32,7 @@ export default async function PublicProfile({ params }: { params: { tgId: string
             </div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div>Покупок: {user.sales || 0}</div>
+            <div>Покупок: {(user as any).purchaseCount || 0}</div>
             <div>Стрик: {(user as any).streak || 0}</div>
             <div>Рефералов: {user.refCount || 0}</div>
             <div>Депозит: ${user.deposit?.toFixed(2) || '0.00'}</div>
