@@ -1,40 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 export function DevtoolsGuard() {
-  const [open, setOpen] = useState(false);
-
   useEffect(() => {
-    let flagged = false;
+    let last = 0;
+    const log = (event: string) => {
+      const now = Date.now();
+      if (now - last < 15000) return; // throttle
+      last = now;
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event, path: location.pathname })
+      }).catch(() => {});
+    };
+
     const check = () => {
       const threshold = 160;
       const w = window.outerWidth - window.innerWidth > threshold;
       const h = window.outerHeight - window.innerHeight > threshold;
-      if (w || h) {
-        if (!flagged) {
-          flagged = true;
-          setOpen(true);
-          fetch('/api/track', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ event: 'devtools_suspect', path: location.pathname })
-          }).catch(() => {});
-        }
-      } else {
-        flagged = false;
-        setOpen(false);
-      }
+      if (w || h) log('devtools_suspect');
     };
-    const id = setInterval(check, 1200);
+    const id = setInterval(check, 2000);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C'))) {
-        setOpen(true);
-        fetch('/api/track', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ event: 'devtools_hotkey', path: location.pathname })
-        }).catch(() => {});
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key))) {
+        log('devtools_hotkey');
       }
     };
     window.addEventListener('keydown', onKey);
@@ -44,10 +35,5 @@ export function DevtoolsGuard() {
     };
   }, []);
 
-  if (!open) return null;
-  return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[90] rounded-2xl border border-amber-500/40 bg-black/80 px-4 py-2 text-xs text-amber-200 shadow-lg">
-      Обнаружена попытка инспекции · событие записано
-    </div>
-  );
+  return null; // silent — only logs to admin
 }
