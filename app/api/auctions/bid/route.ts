@@ -37,6 +37,9 @@ export async function POST(req: NextRequest) {
     auc.lastBidder = session.tgId;
     auc.lastBidderNick = user.nick;
     auc.bids = (auc.bids || 0) + 1;
+    auc.history = auc.history || [];
+    auc.history.push({ tgId: session.tgId, nick: user.nick, amount: bid, at: Date.now() });
+    if (auc.history.length > 50) auc.history = auc.history.slice(-50);
     await redis('hset', 'auctions', id, JSON.stringify(auc));
     await addLog({ actor: session.tgId, action: 'auction_bid', meta: { id, bid } });
 
