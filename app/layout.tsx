@@ -4,6 +4,7 @@ import { Tracker } from '@/components/Tracker';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { BanGuard } from '@/components/BanGuard';
 import { MaintenanceGuard } from '@/components/MaintenanceGuard';
+import { DevtoolsGuard } from '@/components/DevtoolsGuard';
 
 export const metadata: Metadata = {
   title: 'Furry Market',
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider />
         <BanGuard />
         <MaintenanceGuard />
+        <DevtoolsGuard />
         {children}
       </body>
     </html>
