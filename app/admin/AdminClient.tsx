@@ -59,6 +59,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [busy, setBusy] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [editP, setEditP] = useState<any>(null);
+  const [auctions, setAuctions] = useState<any[]>([]);
   const [osint, setOsint] = useState(false);
   const [logs, setLogs] = useState(initialLogs);
   const [tickets, setTickets] = useState<any[]>([]);
@@ -127,6 +128,7 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
   const [channelText, setChannelText] = useState('');
 
   useEffect(() => {
+    fetch('/api/admin/auctions').then(r => r.json()).then(j => setAuctions(j.auctions || [])).catch(() => {});
     if (tab !== 'logs') return;
     const id = setInterval(() => {
       fetch('/api/admin/logs').then(r => r.json()).then(j => { if (Array.isArray(j.logs)) setLogs(j.logs); }).catch(() => {});
@@ -384,6 +386,20 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
 )}
 
 {tab === 'auctions' && (
+    <div className="space-y-2">
+      {auctions.map(a => (
+        <div key={a.id} className="flex items-center justify-between rounded-xl border border-[var(--border)] p-3">
+          <div>
+            <div className="font-medium">{a.title}</div>
+            <div className="text-xs text-muted">${a.currentBid || a.startPrice} · {a.bids || 0} ставок</div>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className="btn-ghost text-xs" onClick={() => setEditP({ ...a, __auction: true })}>Изменить</button>
+            <button type="button" className="btn-ghost text-xs text-red-300" onClick={() => post('/api/admin/auctions?id=' + a.id, null, 'DELETE')}>Удалить</button>
+          </div>
+        </div>
+      ))}
+
   <div className="space-y-4">
     
     <button type="button" className="btn-primary" onClick={() => setEditP({ __auction: true })}>+ Новый аукцион</button>
