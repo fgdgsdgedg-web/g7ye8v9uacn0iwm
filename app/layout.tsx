@@ -5,6 +5,8 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { BanGuard } from '@/components/BanGuard';
 import { MaintenanceGuard } from '@/components/MaintenanceGuard';
 import { DevtoolsGuard } from '@/components/DevtoolsGuard';
+import { LivingBg } from '@/components/LivingBg';
+import { ThemeFx } from '@/components/ThemeFx';
 
 export const metadata: Metadata = {
   title: 'Furry Market',
@@ -16,12 +18,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru">
       <body className="antialiased">
+        <LivingBg />
+        <ThemeFx />
         <Tracker />
         <ThemeProvider />
         <BanGuard />
         <MaintenanceGuard />
         <DevtoolsGuard />
-        {children}
+        <div className="relative z-10">{children}</div>
       </body>
     </html>
   );
