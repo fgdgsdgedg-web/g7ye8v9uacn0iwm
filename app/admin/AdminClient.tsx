@@ -516,7 +516,24 @@ export function AdminClient({ users = [], products = [], logs: initialLogs = [],
               <textarea value={pDesc} onChange={e => setPDesc(e.target.value)} className="input min-h-[50px]" placeholder="Описание" />
               <input value={pPrice} onChange={e => setPPrice(e.target.value)} className="input" placeholder="Цена" />
               <input value={pCat} onChange={e => setPCat(e.target.value)} className="input" placeholder="Категория" />
-              <textarea value={pImg} onChange={e => setPImg(e.target.value)} className="input min-h-[40px]" placeholder="https картинки (по строке)" />
+              <textarea value={pImg} onChange={e => setPImg(e.target.value)} className="input min-h-[40px]" placeholder="https картинки (по строке) или загрузи" />
+              <input type="file" accept="image/*" multiple className="text-xs" onChange={async (e) => {
+                const files = Array.from(e.target.files || []);
+                const urls: string[] = [];
+                for (const f of files.slice(0, 4)) {
+                  const data = await new Promise<string>(res => {
+                    const r = new FileReader();
+                    r.onload = () => res(String(r.result || ''));
+                    r.readAsDataURL(f);
+                  });
+                  if (data.length < 1500000) {
+                    const resp = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) });
+                    const j = await resp.json();
+                    if (j.url) urls.push(j.url);
+                  }
+                }
+                if (urls.length) setPImg(prev => (prev ? prev + '\n' : '') + urls.join('\n'));
+              }} />
               <input value={pNotify} onChange={e => setPNotify(e.target.value)} className="input" placeholder="TG ID продавца/уведа" />
               <input value={pSeller} onChange={e => setPSeller(e.target.value)} className="input" placeholder="By ник" />
               <textarea value={pInst} onChange={e => setPInst(e.target.value)} className="input min-h-[50px]" placeholder="Инструкция" />
