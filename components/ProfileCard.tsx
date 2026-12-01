@@ -104,16 +104,7 @@ export function ProfileCard({
           <div className="mt-1 text-sm text-purple-100">{balance} · деп {deposit}</div>
             <div className="mt-2 flex gap-2">
               <input id="depInput" type="number" className="input flex-1" placeholder="Сумма $" min="1" />
-            </div><button type="button" className="btn-ghost mt-2 text-xs" onClick={async () => {
-          const el = document.getElementById('depInput') as HTMLInputElement;
-          const amt = Number(el?.value);
-          if (!amt || amt < 1) return alert('Введи сумму');
-          const r = await fetch('/api/withdraw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: amt, kind: 'deposit' }) });
-          const j = await r.json();
-          if (r.ok) { alert('Заявка на вывод создана'); location.reload(); }
-          else alert(j.message || j.error || 'Ошибка');
-        }}>Вывести деп</button>
-        <button type="button" className="btn-primary mt-2 ml-2 text-xs" onClick={async () => {
+            </div><button type="button" className="btn-primary mt-2 ml-2 text-xs" onClick={async () => {
               const el = document.getElementById('depInput') as HTMLInputElement;
               const amt = Number(el?.value);
               if (!amt || amt < 1) return alert('Введи сумму');
