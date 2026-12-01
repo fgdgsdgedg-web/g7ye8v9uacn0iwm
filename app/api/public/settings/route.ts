@@ -17,7 +17,6 @@ export async function GET() {
     maintenance: s.maintenance || { enabled: false, title: '', body: '' },
     particles: s.particles !== false,
     verifyPrice: s.verifyPrice ?? 15,
-    requiredChannels: s.requiredChannels || [],
-    statsChatId: s.statsChatId || ''
+    requiredChannels: s.requiredChannels || []
   });
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { updateBalance, addLog, getSettings } from '@/lib/store';
+import { setDeposit, getUser, addLog } from '@/lib/store';
 
 export const runtime = 'nodejs';
 
@@ -15,7 +15,8 @@ export async function POST(req: NextRequest) {
       const tgId = String(payload.tgId || body.tgId || '');
       const amount = Number(payload.amount || body.amount || 0);
       if (tgId && amount > 0) {
-        await updateBalance(tgId, amount, 'cryptobot');
+        const user = await getUser(tgId);
+        if (user) await setDeposit(tgId, (user.deposit || 0) + amount, 'cryptobot');
         await addLog({ actor: 'cryptobot', action: 'deposit', meta: { tgId, amount } });
       }
     }
