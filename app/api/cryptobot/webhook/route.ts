@@ -6,6 +6,11 @@ export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
     const token = process.env.CRYPTOBOT_TOKEN;
+    const secret = process.env.CRYPTOBOT_WEBHOOK_SECRET;
+    if (secret) {
+      const hdr = req.headers.get('crypto-pay-api-signature') || req.headers.get('x-webhook-secret');
+      if (hdr !== secret) return NextResponse.json({ error: 'bad_sig' }, { status: 403 });
+    }
     if (!token) return NextResponse.json({ error: 'no_token' }, { status: 400 });
 
     const body = await req.json();

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/ratelimit';
 import { getUser, saveUser, addLog } from '@/lib/store';
 
 export const runtime = 'nodejs';
