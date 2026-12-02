@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/ratelimit';
 import { getUser, saveUser, addLog } from '@/lib/store';
 
 export const runtime = 'nodejs';
@@ -7,6 +8,7 @@ export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
     const session = await requireUser();
+    if (!rateLimit('ava:' + session.tgId, 10, 60)) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const body = await req.json();
     let url = String(body.url || '').trim();
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/ratelimit';
 import { redis } from '@/lib/redis';
 import { getUser, updateBalance, addLog } from '@/lib/store';
 
@@ -8,6 +9,7 @@ export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
     const session = await requireUser();
+    if (!rateLimit('bid:' + session.tgId, 10, 60)) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const { id, amount } = await req.json();
     const bid = Number(amount);
     if (!id || !Number.isFinite(bid) || bid <= 0) {

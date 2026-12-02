@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/ratelimit';
 import { getUser, saveUser } from '@/lib/store';
 import { generateTotpSecret, verifyTotp } from '@/lib/totp';
 
@@ -8,6 +9,7 @@ export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
     const s = await requireUser();
+    if (!rateLimit('2fa:' + s.tgId, 5, 60)) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const user = await getUser(s.tgId);
     if (!user) return NextResponse.json({ error: 'nf' }, { status: 404 });
     const body = await req.json().catch(() => ({}));

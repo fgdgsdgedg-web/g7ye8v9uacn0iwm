@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/ratelimit';
 import { getUser, saveUser, addLog, isNickTaken } from '@/lib/store';
 
 export const runtime = 'nodejs';
@@ -7,8 +8,9 @@ export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
     const session = await requireUser();
+    if (!rateLimit('nick:' + session.tgId, 3, 300)) return NextResponse.json({ error: 'rate' }, { status: 429 });
     const body = await req.json();
-    const nick = String(body.nick || '').trim().slice(0, 24);
+    const nick = String(body.nick || '').trim().replace(/[<>"'&]/g, '').slice(0, 24);
     if (!nick || nick.length < 2) {
       return NextResponse.json({ error: 'too_short', message: 'Слишком короткий ник' }, { status: 400 });
     }
