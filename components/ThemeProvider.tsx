@@ -10,6 +10,7 @@ const THEMES: Record<string, Record<string, string>> = {
   blood:     { bg: '#0a0202', card: '#160404', accent: '#ef4444', accent2: '#b91c1c', text: '#fee2e2', muted: 'rgba(254,226,226,0.5)', border: 'rgba(239,68,68,0.2)' },
   cyber:     { bg: '#020a08', card: '#041510', accent: '#00ff9d', accent2: '#06b6d4', text: '#d1fae5', muted: 'rgba(209,250,229,0.5)', border: 'rgba(0,255,157,0.2)' },
   furros:    { bg: '#0b0b12', card: '#12121c', accent: '#8b5cf6', accent2: '#a78bfa', text: '#f5f3ff', muted: 'rgba(245,243,255,0.55)', border: 'rgba(139,92,246,0.18)' },
+  modern:    { bg: '#0a0a0f', card: '#14141c', accent: '#6366f1', accent2: '#8b5cf6', text: '#fafafa', muted: 'rgba(250,250,250,0.5)', border: 'rgba(99,102,241,0.15)' },
 };
 
 export function ThemeProvider() {

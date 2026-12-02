@@ -462,3 +462,28 @@ header, .header, nav, .admin-nav-scroll {
   border-color: var(--border) !important;
 }
 
+
+
+/* Modern theme */
+html[data-theme="modern"] {
+  --bg: #0a0a0f;
+  --card: #14141c;
+  --accent: #6366f1;
+  --accent2: #8b5cf6;
+  --text: #fafafa;
+  --muted: rgba(250,250,250,0.5);
+  --border: rgba(99,102,241,0.15);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+html[data-theme="modern"] body {
+  background: radial-gradient(ellipse 100% 60% at 50% -20%, rgba(99,102,241,0.15), transparent 50%), #0a0a0f !important;
+}
+html[data-theme="modern"] .btn-primary {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 24px rgba(99,102,241,0.25) !important;
+}
+html[data-theme="modern"] .island {
+  border-radius: 16px !important;
+  backdrop-filter: blur(20px) !important;
+}
