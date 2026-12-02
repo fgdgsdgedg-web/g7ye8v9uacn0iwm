@@ -487,3 +487,71 @@ html[data-theme="modern"] .island {
   border-radius: 16px !important;
   backdrop-filter: blur(20px) !important;
 }
+
+/* ===== MODERN THEME — full override ===== */
+html[data-theme="modern"] {
+  --bg: #07070b;
+  --card: #111118;
+  --elevated: #181822;
+  --accent: #7c6cff;
+  --accent2: #a78bfa;
+  --text: #f4f4f8;
+  --muted: rgba(244,244,248,0.52);
+  --border: rgba(124,108,255,0.14);
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+html[data-theme="modern"] body,
+html[data-theme="modern"] main {
+  background: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(124,108,255,0.12), transparent 55%), #07070b !important;
+  color: var(--text) !important;
+}
+html[data-theme="modern"] .island,
+html[data-theme="modern"] header .island {
+  background: rgba(17,17,24,0.75) !important;
+  border: 1px solid rgba(124,108,255,0.18) !important;
+  border-radius: 18px !important;
+  backdrop-filter: blur(16px) saturate(1.2) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important;
+}
+html[data-theme="modern"] .btn-primary,
+html[data-theme="modern"] button.btn-primary {
+  background: linear-gradient(135deg, #7c6cff, #9d8cff) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 20px rgba(124,108,255,0.28) !important;
+  font-weight: 600 !important;
+}
+html[data-theme="modern"] .btn-ghost {
+  border-radius: 12px !important;
+  border-color: rgba(124,108,255,0.2) !important;
+}
+html[data-theme="modern"] .rounded-2xl,
+html[data-theme="modern"] .rounded-3xl,
+html[data-theme="modern"] .glass {
+  background: rgba(17,17,24,0.7) !important;
+  border-color: rgba(124,108,255,0.12) !important;
+  border-radius: 16px !important;
+}
+html[data-theme="modern"] .text-purple-100,
+html[data-theme="modern"] .text-purple-200,
+html[data-theme="modern"] .text-purple-300,
+html[data-theme="modern"] .text-purple-400 {
+  color: var(--accent) !important;
+}
+html[data-theme="modern"] .bg-purple-500\/25,
+html[data-theme="modern"] .bg-purple-500\/15,
+html[data-theme="modern"] .bg-purple-600 {
+  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+}
+html[data-theme="modern"] input,
+html[data-theme="modern"] textarea,
+html[data-theme="modern"] select,
+html[data-theme="modern"] .input {
+  background: #0e0e14 !important;
+  border: 1px solid rgba(124,108,255,0.16) !important;
+  border-radius: 10px !important;
+  color: var(--text) !important;
+}
+html[data-theme="modern"] .profile-card-glow {
+  background: linear-gradient(145deg, rgba(124,108,255,0.08), rgba(17,17,24,0.9)) !important;
+  border-color: rgba(124,108,255,0.2) !important;
+}

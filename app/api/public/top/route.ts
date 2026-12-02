@@ -15,8 +15,8 @@ export async function GET() {
       rank: i + 1,
       nick: u.nick,
       avatar: u.avatar || u.avatarUrl || null,
-      balance: u.balance,
-      deposit: u.deposit,
+      balance: Math.round((u.balance || 0) / 10) * 10,
+      deposit: Math.round((u.deposit || 0) / 10) * 10,
       role: u.role || null,
       tgHalf: u.tgId ? u.tgId.slice(0, 3) + '•••' + u.tgId.slice(-2) : null
     }));
