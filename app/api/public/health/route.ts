@@ -19,6 +19,6 @@ export async function GET() {
     redisEnv: env.hasUrl && env.hasToken,
     redisReason: redis.ok ? undefined : redis.reason,
     bot,
-    botUser: botUser ? '@' + botUser : null
+    botUser: null
   });
 }

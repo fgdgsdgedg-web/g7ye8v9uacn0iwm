@@ -78,7 +78,7 @@ export async function fetchTgProfile(tgId: string): Promise<{ username?: string;
         });
         const fj = await fr.json();
         const path = fj?.result?.file_path;
-        if (path) avatar = `https://api.telegram.org/file/bot${token}/${path}`;
+        if (path) avatar = `/api/tg-file?path=${encodeURIComponent(path)}`;
       }
     } catch {}
     return { username, first_name, avatar };
